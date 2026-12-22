@@ -1,0 +1,77 @@
+import Foundation
+
+public enum Status: String, Decodable, CaseIterable {
+    // In the order the widget lists them: what needs you comes first.
+    case blocked, done, working, idle
+
+    var rank: Int { Status.allCases.firstIndex(of: self)! }
+
+    /// The marks floe's own status bar uses.
+    public var mark: String {
+        switch self {
+        case .blocked: return "?"
+        case .done: return "✓"
+        case .working: return "•"
+        case .idle: return "–"
+        }
+    }
+}
+
+/// One entry of `floe agent list --json`.
+public struct Agent: Decodable, Equatable, Identifiable {
+    public let target: String
+    public let session: String
+    public let window: Int
+    public let pane: Int
+    public let label: String
+    public let kind: String
+    public let status: Status
+    public let since: Date?
+    public let message: String
+
+    public var id: Int { pane }
+    public var name: String { label.isEmpty ? kind : label }
+
+    public static func parse(_ json: Data) throws -> [Agent] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let text = try decoder.singleValueContainer().decode(String.self)
+            // Go prints as many fractional digits as it needs, including
+            // none, which no single Foundation format accepts.
+            let whole = text.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+            guard let date = ISO8601DateFormatter().date(from: whole) else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "bad time \(text)"))
+            }
+            return date
+        }
+        return try decoder.decode([Agent].self, from: json)
+    }
+
+    /// Most urgent first, and the longest waiting first among equals.
+    public static func byUrgency(_ agents: [Agent]) -> [Agent] {
+        agents.sorted { a, b in
+            if a.status != b.status { return a.status.rank < b.status.rank }
+            let (x, y) = (a.since ?? .distantPast, b.since ?? .distantPast)
+            return x != y ? x < y : a.pane < b.pane
+        }
+    }
+
+    /// Such as "? 1  ✓ 2  • 3", without idle agents; "" if all are idle.
+    public static func summary(_ agents: [Agent]) -> String {
+        [Status.blocked, .done, .working].compactMap { status in
+            let n = agents.filter { $0.status == status }.count
+            return n > 0 ? "\(status.mark) \(n)" : nil
+        }.joined(separator: "  ")
+    }
+}
+
+/// How long ago, roughly: now, 4m, 2h or 3d.
+public func age(since: Date, now: Date) -> String {
+    let minutes = Int(now.timeIntervalSince(since) / 60)
+    switch minutes {
+    case ..<1: return "now"
+    case ..<60: return "\(minutes)m"
+    case ..<(24 * 60): return "\(minutes / 60)h"
+    default: return "\(minutes / (24 * 60))d"
+    }
+}
