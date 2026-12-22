@@ -21,9 +21,18 @@ struct WidgetView: View {
     let open: (Agent) -> Void
     let resized: (CGSize) -> Void
 
+    @State private var expanded: Agent.ID?
+    @State private var starting = false
+    // Kept here so that a half-written prompt survives closing its row.
+    @State private var drafts: [Agent.ID: String] = [:]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             header
+            if starting, let floe = store.floe {
+                StartForm(floe: floe, agents: store.agents) { starting = false }
+                    .padding(.horizontal, 14)
+            }
             if let problem = store.problem {
                 note(problem)
             } else if store.agents.isEmpty {
@@ -56,6 +65,16 @@ struct WidgetView: View {
                         .accessibilityLabel("\(n) \(status.rawValue)")
                 }
             }
+            if store.floe != nil {
+                Button { starting.toggle() } label: {
+                    Image(systemName: starting ? "xmark" : "plus")
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(starting ? "Cancel" : "Start an agent")
+                .accessibilityLabel(starting ? "Cancel" : "Start an agent")
+            }
         }
         .font(.system(size: 12, weight: .medium))
         .padding(.horizontal, 14)
@@ -65,13 +84,43 @@ struct WidgetView: View {
         TimelineView(.periodic(from: .now, by: 15)) { timeline in
             VStack(spacing: 0) {
                 ForEach(store.agents) { agent in
-                    Button { open(agent) } label: { AgentRow(agent: agent, now: timeline.date) }
-                        .buttonStyle(RowStyle())
-                        .help("Go to \(agent.target)")
+                    HStack(alignment: .top, spacing: 0) {
+                        Button { open(agent) } label: { AgentRow(agent: agent, now: timeline.date) }
+                            .buttonStyle(RowStyle())
+                            .help("Go to \(agent.target)")
+                        disclosure(agent)
+                    }
+                    if expanded == agent.id, let floe = store.floe {
+                        VStack(alignment: .leading, spacing: 6) {
+                            PeekView(agent: agent, floe: floe)
+                            PromptField(agent: agent, floe: floe, draft: draft(for: agent))
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 8)
+                    }
                 }
             }
             .padding(.horizontal, 6)
         }
+    }
+
+    private func disclosure(_ agent: Agent) -> some View {
+        let isOpen = expanded == agent.id
+        return Button { expanded = isOpen ? nil : agent.id } label: {
+            Image(systemName: "chevron.right")
+                .font(.system(size: 9, weight: .semibold))
+                .rotationEffect(.degrees(isOpen ? 90 : 0))
+                .foregroundStyle(Color.quiet)
+                .frame(width: 20, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(isOpen ? "Hide its screen" : "Peek at its screen")
+        .accessibilityLabel(isOpen ? "Hide \(agent.name)" : "Peek at \(agent.name)")
+    }
+
+    private func draft(for agent: Agent) -> Binding<String> {
+        Binding(get: { drafts[agent.id] ?? "" }, set: { drafts[agent.id] = $0.isEmpty ? nil : $0 })
     }
 
     private func note(_ text: String) -> some View {

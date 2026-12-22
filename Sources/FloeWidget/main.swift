@@ -9,10 +9,15 @@ final class ClickThroughHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+/// Borderless panels refuse the keyboard, which the text fields need.
+final class WidgetPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let store = AgentStore(floe: Floe.find())
     private let defaults = UserDefaults.standard
-    private var panel: NSPanel!
+    private var panel: WidgetPanel!
     private var item: NSStatusItem!
     private var watching: AnyCancellable?
     private var terminated: DispatchSourceSignal?
@@ -40,14 +45,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func makePanel() {
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: WidgetView.width, height: 100),
-                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel = WidgetPanel(contentRect: NSRect(x: 0, y: 0, width: WidgetView.width, height: 100),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.title = "floe"
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
+        // Clicking a row leaves the keyboard with the app in front; only a
+        // text field takes it.
+        panel.becomesKeyOnlyIfNeeded = true
         let view = ClickThroughHostingView(rootView: WidgetView(
             store: store,
             open: { [weak self] in self?.open($0) },

@@ -55,7 +55,7 @@ public struct Floe {
         environment.filter { !["FLOE", "FLOE_PANE", "FLOE_BIN"].contains($0.key) }
     }
 
-    private func run(_ arguments: [String]) throws -> Data {
+    func run(_ arguments: [String]) throws -> Data {
         let p = process(arguments)
         let (out, err) = (Pipe(), Pipe())
         p.standardOutput = out
