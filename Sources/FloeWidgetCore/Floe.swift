@@ -2,6 +2,8 @@ import Foundation
 
 public struct FloeError: Error, Equatable {
     public let message: String
+    /// What floe had printed before it failed.
+    var output = ""
 }
 
 /// Runs the floe command. Its calls block, so keep them off the main thread.
@@ -40,11 +42,11 @@ public struct Floe {
     /// A process that prints a line whenever an agent changes.
     public func events() -> Process { process(["agent", "events", "--json"]) }
 
-    private func process(_ arguments: [String]) -> Process {
+    private func process(_ arguments: [String], environment: [String: String]? = nil) -> Process {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: path)
         p.arguments = arguments
-        p.environment = Floe.outsideFloe(ProcessInfo.processInfo.environment)
+        p.environment = Floe.outsideFloe(environment ?? ProcessInfo.processInfo.environment)
         p.standardInput = FileHandle.nullDevice
         return p
     }
@@ -55,8 +57,8 @@ public struct Floe {
         environment.filter { !["FLOE", "FLOE_PANE", "FLOE_BIN"].contains($0.key) }
     }
 
-    func run(_ arguments: [String]) throws -> Data {
-        let p = process(arguments)
+    func run(_ arguments: [String], environment: [String: String]? = nil) throws -> Data {
+        let p = process(arguments, environment: environment)
         let (out, err) = (Pipe(), Pipe())
         p.standardOutput = out
         p.standardError = err
@@ -68,7 +70,8 @@ public struct Floe {
         p.waitUntilExit()
         guard p.terminationStatus == 0 else {
             let text = String(decoding: complaint, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw FloeError(message: text.hasPrefix("floe: ") ? String(text.dropFirst(6)) : text)
+            throw FloeError(message: text.hasPrefix("floe: ") ? String(text.dropFirst(6)) : text,
+                            output: String(decoding: data, as: UTF8.self))
         }
         return data
     }
