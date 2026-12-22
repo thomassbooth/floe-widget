@@ -1,4 +1,4 @@
-@preconcurrency import FloeWidgetCore
+import FloeWidgetCore
 import SwiftUI
 
 /// The last lines on an agent's screen.

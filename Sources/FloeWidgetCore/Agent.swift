@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Status: String, Decodable, CaseIterable {
+public enum Status: String, Decodable, CaseIterable, Sendable {
     // In the order the widget lists them: what needs you comes first.
     case blocked, done, working, idle
 
@@ -18,7 +18,7 @@ public enum Status: String, Decodable, CaseIterable {
 }
 
 /// One entry of `floe agent list --json`.
-public struct Agent: Decodable, Equatable, Identifiable {
+public struct Agent: Decodable, Equatable, Identifiable, Sendable {
     public let target: String
     public let session: String
     public let window: Int

@@ -5,7 +5,7 @@ public struct FloeError: Error, Equatable {
 }
 
 /// Runs the floe command. Its calls block, so keep them off the main thread.
-public struct Floe {
+public struct Floe: Sendable {
     public let path: String
 
     /// Apps opened from Finder do not get the shell's PATH, so this looks in
