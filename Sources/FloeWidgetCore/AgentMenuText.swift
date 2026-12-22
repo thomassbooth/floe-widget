@@ -5,13 +5,12 @@ import Foundation
 extension Agent {
     public var menuTitle: String { shortened(name, to: 40) }
 
-    /// Such as "main · blocked 4m · Claude needs your permission".
+    /// Such as "blocked 4m · Claude needs your permission".
     public func menuDetail(now: Date) -> String {
         var state = status.rawValue
         if let since { state += " " + age(since: since, now: now) }
-        var parts = [shortened(session, to: 24), state]
-        if status == .blocked, !message.isEmpty { parts.append(shortened(message, to: 48)) }
-        return parts.joined(separator: " · ")
+        if status == .blocked, !message.isEmpty { state += " · " + shortened(message, to: 48) }
+        return state
     }
 }
 
