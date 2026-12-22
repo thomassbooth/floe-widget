@@ -17,7 +17,7 @@ struct WidgetView: View {
     static let width: CGFloat = 280
     /// How tall the rows get before they scroll, and what an opened row adds.
     private static let rowsHeight: CGFloat = 440
-    private static let openedHeight: CGFloat = 240
+    private static let openedHeight: CGFloat = 300
 
     @ObservedObject var store: AgentStore
     let open: (Agent) -> Void
@@ -118,8 +118,10 @@ struct WidgetView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             if let question = agent.asked {
                                 AnswerView(agent: agent, question: question, floe: floe, refresh: store.refresh)
+                            } else {
+                                // Its screen would only repeat the question.
+                                PeekView(agent: agent, floe: floe)
                             }
-                            PeekView(agent: agent, floe: floe)
                             if agent.asked == nil || drafts[agent.id] != nil {
                                 PromptField(agent: agent, floe: floe, draft: draft(for: agent))
                             }
