@@ -8,7 +8,7 @@ The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 - Agents that need you come first, with what they are asking.
 - Click one to go to its window. If no terminal is showing its session, the
   one you used last switches to it. A new terminal opens only when floe is not
-  showing in any.
+  showing in any. In WezTerm its tab comes to the front too.
 - The arrow beside an agent opens the end of its screen, kept current, and a
   field to prompt it. Return sends and Shift-Return starts a new line. A
   blocked agent has to be answered in its window first.
@@ -18,7 +18,7 @@ The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 - The menu bar icon lists the agents too. It also hides the widget, keeps it on
   top of your windows instead, or opens it at login.
 
-It needs macOS 14, a `floe` whose `focus-window` has `--switch`, and Swift (Xcode or its Command Line
+It needs macOS 14, a `floe` whose `focus-window` has `--json`, and Swift (Xcode or its Command Line
 Tools) to build:
 
 ```sh
