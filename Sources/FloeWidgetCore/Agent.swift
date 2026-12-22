@@ -28,6 +28,8 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
     public let status: Status
     public let since: Date?
     public let message: String
+    // Older versions of floe leave these out.
+    public var dir: String?
 
     public var id: Int { pane }
     public var name: String { label.isEmpty ? kind : label }

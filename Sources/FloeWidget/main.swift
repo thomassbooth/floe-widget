@@ -37,7 +37,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         quitOnSIGTERM()
         makePanel()
         makeMenu()
-        watching = store.$agents.receive(on: DispatchQueue.main).sink { [weak self] in self?.showSummary($0) }
+        watching = store.$groups.receive(on: DispatchQueue.main).sink { [weak self] in
+            self?.showSummary($0.flatMap(\.agents))
+        }
     }
 
     func applicationWillTerminate(_: Notification) { store.stop() }
