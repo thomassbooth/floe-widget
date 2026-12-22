@@ -1,6 +1,6 @@
 APP := build/floe Widget.app
 
-.PHONY: app test install clean
+.PHONY: app test install changelog clean
 
 app:
 	swift build -c release
@@ -31,6 +31,10 @@ install: app
 	rm -rf ~/Applications/"floe Widget.app"
 	mv "$(APP)" ~/Applications/
 	open ~/Applications/"floe Widget.app"
+
+# Needs gh, signed in, and jq. The Changelog workflow runs it after a release.
+changelog:
+	./scripts/changelog.sh
 
 clean:
 	rm -rf .build build
