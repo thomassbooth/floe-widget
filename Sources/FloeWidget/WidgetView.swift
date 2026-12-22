@@ -49,6 +49,7 @@ struct WidgetView: View {
                     rows.whilePointing { places = $0 ? store.groups : nil }
                 }
             }
+            if store.problem == nil, let floe = store.floe { MergedWorktrees(floe: floe, agents: store.agents) }
         }
         .padding(.vertical, 12)
         .frame(width: Self.width)
@@ -118,8 +119,12 @@ struct WidgetView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             if let question = agent.asked {
                                 AnswerView(agent: agent, question: question, floe: floe, refresh: store.refresh)
-                            } else {
-                                // Its screen would only repeat the question.
+                            }
+                            if let dir = agent.dir {
+                                CheckoutView(agent: agent, dir: dir, agents: store.agents, floe: floe)
+                            }
+                            // While it asks, its screen would only repeat the question.
+                            if agent.asked == nil {
                                 PeekView(agent: agent, floe: floe)
                             }
                             if agent.asked == nil || drafts[agent.id] != nil {

@@ -29,7 +29,9 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
     public let since: Date?
     public let message: String
     // Older versions of floe leave these out.
+    /// Where it works and that folder's git branch.
     public var dir: String?
+    public var branch: String?
     public var subagents: [Subagent]?
     public var question: Question?
 

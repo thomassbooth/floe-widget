@@ -41,9 +41,9 @@ private func fakeFloe(_ script: String) throws -> Floe {
     """.utf8))[0]
 
     let shown = try fakeFloe(#"[ "$*" = "focus-window --switch --json -t random:1" ] && echo '{"client_pid":42}'"#)
-    #expect(try shown.show(agent) == 42)
-    #expect(try fakeFloe(#"echo '{"client_pid":null}'"#).show(agent) == nil)
+    #expect(try shown.show(target: agent.target) == 42)
+    #expect(try fakeFloe(#"echo '{"client_pid":null}'"#).show(target: agent.target) == nil)
 
     let old = try fakeFloe("echo 'floe: focus-window: flag provided but not defined: -json' >&2; exit 2")
-    #expect(throws: Floe.tooOld) { try old.show(agent) }
+    #expect(throws: Floe.tooOld) { try old.show(target: agent.target) }
 }

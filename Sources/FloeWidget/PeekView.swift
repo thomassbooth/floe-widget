@@ -127,7 +127,7 @@ struct PeekView: View {
         }
     }
 
-    @MainActor private static var panelIsVisible: Bool {
+    @MainActor static var panelIsVisible: Bool {
         NSApp.windows.contains { $0 is WidgetPanel && $0.occlusionState.contains(.visible) }
     }
 }
