@@ -22,9 +22,7 @@ public struct Project: Hashable, Sendable {
 
 /// The agents of one project.
 public struct AgentGroup: Equatable, Identifiable, Sendable {
-    /// Nil for agents whose directory floe does not say, or not yet. They
-    /// come before all others, where they need no heading: one would come and
-    /// go whenever an agent starts.
+    /// Nil for agents whose directory floe does not say, or not yet.
     public let project: Project?
     public let title: String
     public internal(set) var agents: [Agent]
@@ -49,8 +47,9 @@ public struct AgentGroup: Equatable, Identifiable, Sendable {
             let title = projects.first.flatMap { titles[$0] } ?? ""
             return [AgentGroup(project: projects.first, title: title, agents: Agent.byUrgency(agents))]
         }
-        let known = projects.map { AgentGroup(project: $0, title: titles[$0]!, agents: members[$0]!) }
-        return (members[nil].map { [AgentGroup(project: nil, title: "Other", agents: $0)] } ?? []) + known
+        return order.map { project in
+            AgentGroup(project: project, title: project.flatMap { titles[$0] } ?? "Other", agents: members[project]!)
+        }
     }
 
     /// Their names, with as many of the directories above as it takes to tell
@@ -68,8 +67,7 @@ public struct AgentGroup: Equatable, Identifiable, Sendable {
     /// The new groups, with those that were there before, and their agents,
     /// still in their old order. Any others follow them.
     public static func keepingPlaces(of old: [AgentGroup], in new: [AgentGroup]) -> [AgentGroup] {
-        let placed = inPlace(new, of: old)
-        var groups = placed.filter { $0.project == nil } + placed.filter { $0.project != nil }
+        var groups = inPlace(new, of: old)
         let agents = old.flatMap(\.agents)
         for i in groups.indices { groups[i].agents = inPlace(groups[i].agents, of: agents) }
         return groups

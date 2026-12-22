@@ -98,9 +98,8 @@ struct WidgetView: View {
             let groups = groups
             VStack(spacing: 0) {
                 ForEach(groups.flatMap(\.agents)) { agent in
-                    if groups.count > 1, let group = groups.first(where: { $0.agents.first?.id == agent.id }),
-                       let project = group.project {
-                        GroupHeading(title: group.title, path: project.path, isFirst: group.id == groups.first?.id)
+                    if groups.count > 1, let group = groups.first(where: { $0.agents.first?.id == agent.id }) {
+                        GroupHeading(title: group.title, path: group.project?.path, isFirst: group.id == groups.first?.id)
                     }
                     HStack(alignment: .top, spacing: 0) {
                         Button { open(agent) } label: { AgentRow(agent: agent, now: timeline.date) }

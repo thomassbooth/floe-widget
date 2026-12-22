@@ -59,7 +59,7 @@ final class AgentMenu: NSObject {
             rows = [note("No agents running")]
         } else {
             rows = store.groups.flatMap { group in
-                (store.groups.count > 1 && group.project != nil ? [heading(group)] : []) + group.agents.map(row)
+                (store.groups.count > 1 ? [heading(group)] : []) + group.agents.map(row)
             }
             lastGroup = store.groups.last?.id
         }

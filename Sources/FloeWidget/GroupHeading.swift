@@ -4,7 +4,7 @@ import SwiftUI
 /// Names the project of the rows below it.
 struct GroupHeading: View {
     let title: String
-    let path: String
+    let path: String?
     let isFirst: Bool
 
     var body: some View {
@@ -17,7 +17,7 @@ struct GroupHeading: View {
             .padding(.horizontal, 8)
             .padding(.top, isFirst ? 2 : 10)
             .padding(.bottom, 2)
-            .help((path as NSString).abbreviatingWithTildeInPath)
+            .help(path.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? "")
             .accessibilityAddTraits(.isHeader)
     }
 }

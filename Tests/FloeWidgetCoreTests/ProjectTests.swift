@@ -39,10 +39,8 @@ private func groups(_ agents: Agent...) -> [AgentGroup] {
     #expect(one.map { $0.agents.map(\.pane) } == [[3, 1, 2]])
 
     let two = groups(agent(1, .working, dir: nil), agent(2, .idle, dir: "/a"), agent(3, .blocked, dir: "/b"))
-    #expect(two.map(\.project) == [nil, Project(path: "/b"), Project(path: "/a")])
-    // Below a heading they would seem to be in its project.
-    let before = groups(agent(2, .idle, dir: "/a"), agent(3, .blocked, dir: "/b"))
-    #expect(AgentGroup.keepingPlaces(of: before, in: two)[0].project == nil)
+    #expect(two.map(\.project) == [Project(path: "/b"), nil, Project(path: "/a")])
+    #expect(two[1].title == "Other")
 }
 
 @Test func projectsWithTheSameNameShowWhereTheyAre() {
