@@ -91,6 +91,11 @@ struct WidgetView: View {
         places.map { AgentGroup.keepingPlaces(of: $0, in: store.groups) } ?? store.groups
     }
 
+    /// How many lines the agent's subagents have to keep to for now, if any.
+    private func heldLines(of agent: Agent) -> Int? {
+        places?.flatMap(\.agents).first { $0.id == agent.id }.map { SubagentLines($0.subagents ?? []).count }
+    }
+
     private var hasOpened: Bool { store.agents.contains { $0.id == expanded } }
 
     private var rows: some View {
@@ -102,7 +107,9 @@ struct WidgetView: View {
                         GroupHeading(title: group.title, path: group.project?.path, isFirst: group.id == groups.first?.id)
                     }
                     HStack(alignment: .top, spacing: 0) {
-                        Button { open(agent) } label: { AgentRow(agent: agent, now: timeline.date) }
+                        Button { open(agent) } label: {
+                            AgentRow(agent: agent, now: timeline.date, subagentLines: heldLines(of: agent))
+                        }
                             .buttonStyle(RowStyle())
                             .help("Go to \(agent.target)")
                         disclosure(agent)
@@ -172,6 +179,7 @@ extension Color {
 private struct AgentRow: View {
     let agent: Agent
     let now: Date
+    let subagentLines: Int?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -201,6 +209,7 @@ private struct AgentRow: View {
                         .multilineTextAlignment(.leading)
                         .padding(.top, 2)
                 }
+                SubagentList(subagents: agent.subagents ?? [], now: now, held: subagentLines)
             }
             .lineLimit(1)
         }

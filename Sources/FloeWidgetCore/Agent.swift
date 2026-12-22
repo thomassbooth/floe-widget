@@ -30,6 +30,7 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
     public let message: String
     // Older versions of floe leave these out.
     public var dir: String?
+    public var subagents: [Subagent]?
 
     public var id: Int { pane }
     public var name: String { label.isEmpty ? kind : label }

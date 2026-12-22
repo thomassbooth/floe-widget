@@ -9,6 +9,8 @@ The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 - Agents in more than one project are grouped by it, the project with the most
   urgent agent first. All worktrees of a repository are one project. This needs
   a floe that says where its agents run.
+- An agent's subagents are listed below it, with a blocked one standing out. Of
+  more than four, those at work and the latest to finish show.
 - Rows keep their places while you move the pointer over them, so that you click
   what you meant to.
 - Click one to go to its window. If no terminal is showing its session, the
