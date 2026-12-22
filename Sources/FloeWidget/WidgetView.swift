@@ -215,9 +215,6 @@ private struct AgentRow: View {
                         .foregroundStyle(agent.status.color)
                         .layoutPriority(1)
                 }
-                Text(agent.session)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color.quiet)
                 if !isOpen || agent.asked == nil, !agent.wants.isEmpty {
                     Text(agent.wants)
                         .font(.system(size: 11))
