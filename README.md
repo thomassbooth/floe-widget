@@ -9,8 +9,13 @@ The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 - Click one to go to its window. If no terminal is showing its session, the
   one you used last switches to it. A new terminal opens only when floe is not
   showing in any.
+- The arrow beside an agent opens the end of its screen, kept current, and a
+  field to prompt it. Return sends and Shift-Return starts a new line. A
+  blocked agent has to be answered in its window first.
+- `+` starts an agent in a folder, or in a git worktree of a branch, with a
+  prompt if you like. It runs with your login shell's environment.
 - It sits on the desktop, behind your windows. Drag it by its header.
-- The menu bar icon hides it, keeps it on top of your windows instead, or
+- The menu bar icon lists the agents too. It also hides the widget, keeps it on top of your windows instead, or
   opens it at login.
 
 It needs macOS 14, a `floe` whose `focus-window` has `--switch`, and Swift (Xcode or its Command Line
