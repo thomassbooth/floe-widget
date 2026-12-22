@@ -5,53 +5,63 @@ import FloeWidgetCore
 enum Terminal {
     /// Goes to an agent's window. Blocks, so call it off the main thread.
     static func show(_ agent: Agent, floe: Floe) throws {
-        try floe.focus(agent)
-        let app = running()
-        // Still not shown means floe has no terminal to switch to it.
-        if try !floe.isShown(session: agent.session) {
-            try open(session: agent.session, floe: floe, in: app)
+        if let client = try floe.show(agent) {
+            raise(client: client)
+        } else {
+            try open(session: agent.session, floe: floe)
         }
-        DispatchQueue.main.async { app?.activate() }
     }
 
-    /// The app that a floe client runs in, found by walking up from it.
-    private static func running() -> NSRunningApplication? {
-        let ps = Process()
+    /// Brings the terminal that a floe client runs in to the front.
+    private static func raise(client: pid_t) {
+        guard let ps = output(of: "/bin/ps", ["-axo", "pid=,ppid=,tty="]) else { return }
+        let processes = ProcessTable(ps: String(decoding: ps, as: UTF8.self))
+        let app = processes.ancestors(of: client).lazy
+            .compactMap(NSRunningApplication.init(processIdentifier:))
+            .first { $0.activationPolicy == .regular }
+        guard let app else { return }
+        // The app alone would come up on whichever tab it had in front, which
+        // need not be floe's. WezTerm has no way to raise one of its windows
+        // over another, so that is left as it was.
+        if app.bundleIdentifier == WezTerm.bundleID, let tty = processes.tty(of: client) {
+            activatePane(on: tty, of: app)
+        }
+        DispatchQueue.main.async { app.activate() }
+    }
+
+    private static func activatePane(on tty: String, of app: NSRunningApplication) {
+        guard let wezterm = app.bundleURL.map(command) else { return }
+        var environment = ProcessInfo.processInfo.environment
+        // Several WezTerms can run; ask the one that floe is in.
+        environment["WEZTERM_UNIX_SOCKET"] = NSHomeDirectory() + "/.local/share/wezterm/gui-sock-\(app.processIdentifier)"
+        let cli = ["cli", "--no-auto-start"]
+        guard let list = output(of: wezterm.path, cli + ["list", "--format", "json"], environment),
+              let pane = try? WezTerm.pane(on: tty, in: list) else { return }
+        _ = output(of: wezterm.path, cli + ["activate-pane", "--pane-id", String(pane)], environment)
+    }
+
+    private static func command(in bundle: URL) -> URL {
+        bundle.appendingPathComponent("Contents/MacOS/wezterm")
+    }
+
+    /// What a command prints, or nil if it fails.
+    private static func output(of path: String, _ arguments: [String], _ environment: [String: String]? = nil) -> Data? {
+        let p = Process()
         let pipe = Pipe()
-        ps.executableURL = URL(fileURLWithPath: "/bin/ps")
-        ps.arguments = ["-axo", "pid=,ppid=,args="]
-        ps.standardOutput = pipe
-        guard (try? ps.run()) != nil else { return nil }
-        let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        ps.waitUntilExit()
-
-        var parents: [pid_t: pid_t] = [:]
-        var clients: [pid_t] = []
-        for line in text.split(separator: "\n") {
-            let f = line.split(separator: " ", maxSplits: 3, omittingEmptySubsequences: true)
-            guard f.count >= 3, let pid = pid_t(f[0]), let parent = pid_t(f[1]) else { continue }
-            parents[pid] = parent
-            let command = f[2].split(separator: "/").last
-            let argument = f.count > 3 ? f[3].split(separator: " ").first : nil
-            if command == "floe", argument == nil || argument == "attach" || argument == "new" {
-                clients.append(pid)
-            }
-        }
-        for client in clients {
-            var pid = client
-            while let parent = parents[pid], parent > 1 {
-                if let app = NSRunningApplication(processIdentifier: parent), app.activationPolicy == .regular {
-                    return app
-                }
-                pid = parent
-            }
-        }
-        return nil
+        p.executableURL = URL(fileURLWithPath: path)
+        p.arguments = arguments
+        if let environment { p.environment = environment }
+        p.standardInput = FileHandle.nullDevice
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return nil }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return p.terminationStatus == 0 ? data : nil
     }
 
-    private static func open(session: String, floe: Floe, in app: NSRunningApplication?) throws {
-        let wezterm = (app?.bundleURL ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.github.wez.wezterm"))?
-            .appendingPathComponent("Contents/MacOS/wezterm")
+    private static func open(session: String, floe: Floe) throws {
+        let wezterm = NSWorkspace.shared.urlForApplication(withBundleIdentifier: WezTerm.bundleID).map(command)
         if let wezterm, FileManager.default.isExecutableFile(atPath: wezterm.path) {
             let p = Process()
             p.executableURL = wezterm

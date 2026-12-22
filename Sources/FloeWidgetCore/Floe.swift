@@ -24,17 +24,25 @@ public struct Floe {
         try Agent.parse(run(["agent", "list", "--json"]))
     }
 
-    /// Focuses the agent's window. If no terminal shows its session, the one
-    /// used last switches to it.
-    public func focus(_ agent: Agent) throws {
-        _ = try run(["focus-window", "--switch", "-t", agent.target])
-    }
+    static let tooOld = FloeError(message: """
+        This floe is too old to show an agent's window. Update floe, then run "floe kill-server" when \
+        nothing in its windows needs to keep running.
+        """)
 
-    /// Whether some terminal is showing the session.
-    public func isShown(session: String) throws -> Bool {
-        struct Session: Decodable { let name: String; let clients: Int }
-        let sessions = try JSONDecoder().decode([Session].self, from: run(["ls", "--json"]))
-        return sessions.contains { $0.name == session && $0.clients > 0 }
+    /// Focuses the agent's window and says which floe client shows it. If no
+    /// terminal shows its session, the one used last switches to it; nil
+    /// means floe is not in any terminal.
+    public func show(_ agent: Agent) throws -> pid_t? {
+        struct Shown: Decodable {
+            let client: pid_t?
+            enum CodingKeys: String, CodingKey { case client = "client_pid" }
+        }
+        do {
+            let data = try run(["focus-window", "--switch", "--json", "-t", agent.target])
+            return try JSONDecoder().decode(Shown.self, from: data).client
+        } catch let error as FloeError where error.message.contains("flag provided but not defined") {
+            throw Floe.tooOld
+        }
     }
 
     /// A process that prints a line whenever an agent changes.
