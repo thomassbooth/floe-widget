@@ -116,11 +116,18 @@ struct WidgetView: View {
                     }
                     if expanded == agent.id, let floe = store.floe {
                         VStack(alignment: .leading, spacing: 6) {
+                            if let question = agent.asked {
+                                AnswerView(agent: agent, question: question, floe: floe, refresh: store.refresh)
+                            }
                             PeekView(agent: agent, floe: floe)
-                            PromptField(agent: agent, floe: floe, draft: draft(for: agent))
+                            if agent.asked == nil || drafts[agent.id] != nil {
+                                PromptField(agent: agent, floe: floe, draft: draft(for: agent))
+                            }
                         }
                         .padding(.horizontal, 8)
                         .padding(.bottom, 8)
+                    } else if agent.asked != nil {
+                        AnswerButton(agent: agent) { expanded = agent.id }
                     }
                 }
             }
