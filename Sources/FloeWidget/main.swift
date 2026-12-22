@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let defaults = UserDefaults.standard
     private var panel: WidgetPanel!
     private var item: NSStatusItem!
+    private var agentMenu: AgentMenu!
     private var watching: AnyCancellable?
     private var terminated: DispatchSourceSignal?
 
@@ -117,14 +118,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit floe Widget", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        agentMenu = AgentMenu(menu: menu, store: store) { [weak self] in self?.open($0) }
         item.menu = menu
     }
 
     func menuNeedsUpdate(_: NSMenu) {
+        agentMenu.update()
         showItem.state = panel.isVisible ? .on : .off
         topItem.state = defaults.bool(forKey: "onTop") ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
+
+    func menuWillOpen(_: NSMenu) { agentMenu.willOpen() }
+    func menuDidClose(_: NSMenu) { agentMenu.didClose() }
+    func menu(_: NSMenu, willHighlight item: NSMenuItem?) { agentMenu.highlight(item) }
 
     private func showSummary(_ agents: [Agent]) {
         let summary = Agent.summary(agents)
