@@ -62,6 +62,9 @@ struct PeekView: View {
                     })
                     .id("text")
             }
+            // With a mouse, macOS keeps scroll bars in view. One would narrow
+            // the text once it is there, and leave it short of the bottom.
+            .scrollIndicators(.never)
             .coordinateSpace(.named("peek"))
             .onAppear { reader.scrollTo("text", anchor: .bottom) }
             .onChange(of: screen) { if following { reader.scrollTo("text", anchor: .bottom) } }
