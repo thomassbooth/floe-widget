@@ -17,7 +17,7 @@ struct WidgetView: View {
     static let width: CGFloat = 280
     /// How tall the rows get before they scroll, and what an opened row adds.
     private static let rowsHeight: CGFloat = 440
-    private static let openedHeight: CGFloat = 240
+    private static let openedHeight: CGFloat = 300
 
     @ObservedObject var store: AgentStore
     let open: (Agent) -> Void
@@ -108,7 +108,7 @@ struct WidgetView: View {
                     }
                     HStack(alignment: .top, spacing: 0) {
                         Button { open(agent) } label: {
-                            AgentRow(agent: agent, now: timeline.date, subagentLines: heldLines(of: agent))
+                            AgentRow(agent: agent, now: timeline.date, subagentLines: heldLines(of: agent), isOpen: expanded == agent.id)
                         }
                             .buttonStyle(RowStyle())
                             .help("Go to \(agent.target)")
@@ -116,11 +116,20 @@ struct WidgetView: View {
                     }
                     if expanded == agent.id, let floe = store.floe {
                         VStack(alignment: .leading, spacing: 6) {
-                            PeekView(agent: agent, floe: floe)
-                            PromptField(agent: agent, floe: floe, draft: draft(for: agent))
+                            if let question = agent.asked {
+                                AnswerView(agent: agent, question: question, floe: floe, refresh: store.refresh)
+                            } else {
+                                // Its screen would only repeat the question.
+                                PeekView(agent: agent, floe: floe)
+                            }
+                            if agent.asked == nil || drafts[agent.id] != nil {
+                                PromptField(agent: agent, floe: floe, draft: draft(for: agent))
+                            }
                         }
                         .padding(.horizontal, 8)
                         .padding(.bottom, 8)
+                    } else if agent.asked != nil {
+                        AnswerButton(agent: agent) { expanded = agent.id }
                     }
                 }
             }
@@ -180,6 +189,8 @@ private struct AgentRow: View {
     let agent: Agent
     let now: Date
     let subagentLines: Int?
+    /// Whether its question, if it has one, is open below.
+    let isOpen: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -202,8 +213,8 @@ private struct AgentRow: View {
                 Text(agent.session)
                     .font(.system(size: 11))
                     .foregroundStyle(Color.quiet)
-                if !agent.message.isEmpty {
-                    Text(agent.message)
+                if !isOpen || agent.asked == nil, !agent.wants.isEmpty {
+                    Text(agent.wants)
                         .font(.system(size: 11))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)

@@ -25,7 +25,7 @@ struct PromptField: View {
             // A blocked agent's draft stays in sight, to send later.
             if !blocked || !draft.isEmpty { field }
             if blocked {
-                note("Answer its question in its window first")
+                note(agent.asked == nil ? "Answer its question in its window first" : "Answer its question first")
             } else if let failure = outbox.failures[agent.id] {
                 note(failure)
             }
