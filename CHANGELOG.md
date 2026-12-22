@@ -3,6 +3,16 @@
 What changed in each release of floe widget. This file is generated from the
 GitHub release notes; do not edit it by hand.
 
+## [v0.2.0](https://github.com/thomassbooth/floe-widget/releases/tag/v0.2.0) - 2026-12-22
+
+<!-- Release notes generated using configuration in .github/release.yml at v0.2.0 -->
+
+### Changes
+* Group the agents by project by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/4
+* List each agent's subagents below it by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/5
+* Answer a blocked agent's question from the widget by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/6
+* Show an agent's branch and pull request, and remove its worktree once merged by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/7
+
 ## [v0.1.0](https://github.com/thomassbooth/floe-widget/releases/tag/v0.1.0) - 2026-12-22
 
 <!-- Release notes generated using configuration in .github/release.yml at v0.1.0 -->
