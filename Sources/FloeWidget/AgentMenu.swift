@@ -8,6 +8,8 @@ final class AgentMenu: NSObject {
     private let store: AgentStore
     private let open: (Agent) -> Void
     private var rows: [NSMenuItem] = []
+    /// The project that the last row belongs to.
+    private var lastGroup: AgentGroup.ID?
     private var isOpen = false
     private var watching: AnyCancellable?
 
@@ -56,26 +58,41 @@ final class AgentMenu: NSObject {
         } else if store.agents.isEmpty {
             rows = [note("No agents running")]
         } else {
-            rows = store.agents.map(row)
+            rows = store.groups.flatMap { group in
+                (store.groups.count > 1 && group.project != nil ? [heading(group)] : []) + group.agents.map(row)
+            }
+            lastGroup = store.groups.last?.id
         }
         for (i, row) in rows.enumerated() { menu.insertItem(row, at: i) }
     }
 
     private func updateInPlace() {
-        var new = store.agents
+        var shown = Set<Agent.ID>()
+        let agents = store.agents
         for row in rows {
-            guard let shown = row.representedObject as? Agent else { continue }
-            if let i = new.firstIndex(where: { $0.id == shown.id }) {
-                fill(row, with: new.remove(at: i))
+            guard let old = row.representedObject as? Agent else { continue }
+            shown.insert(old.id)
+            if let agent = agents.first(where: { $0.id == old.id }) {
+                fill(row, with: agent)
             } else {
                 row.isEnabled = false
             }
         }
-        for agent in new {
-            let added = row(agent)
-            menu.insertItem(added, at: rows.count)
-            rows.append(added)
+        // New ones go below the rest, under their project's heading again if
+        // the last row is of another project.
+        for group in store.groups {
+            let new = group.agents.filter { !shown.contains($0.id) }
+            if new.isEmpty { continue }
+            for added in (group.id == lastGroup ? [] : [heading(group)]) + new.map(row) {
+                menu.insertItem(added, at: rows.count)
+                rows.append(added)
+            }
+            lastGroup = group.id
         }
+    }
+
+    private func heading(_ group: AgentGroup) -> NSMenuItem {
+        .sectionHeader(title: shortened(group.title, to: 40))
     }
 
     private func note(_ text: String) -> NSMenuItem {

@@ -3,10 +3,14 @@ import Foundation
 
 /// The agents as floe last listed them, kept current.
 final class AgentStore: ObservableObject {
-    @Published private(set) var agents: [Agent] = []
+    @Published private(set) var groups: [AgentGroup] = []
     @Published private(set) var problem: String?
 
+    var agents: [Agent] { groups.flatMap(\.agents) }
+
     let floe: Floe?
+    /// Only for use on the queue.
+    private let projects = ProjectFinder()
     private let queue = DispatchQueue(label: "floe")
     private var events: Process?
     private var timer: Timer?
@@ -37,22 +41,21 @@ final class AgentStore: ObservableObject {
             return
         }
         refreshing = true
-        queue.async {
-            let result = Result { try floe.agents() }
+        queue.async { [projects] in
+            let result = Result { projects.groups(of: try floe.agents()) }
             DispatchQueue.main.async { self.show(result) }
         }
     }
 
-    private func show(_ result: Result<[Agent], Error>) {
+    private func show(_ result: Result<[AgentGroup], Error>) {
         refreshing = false
         switch result {
         case .success(let list):
-            let sorted = Agent.byUrgency(list)
-            if sorted != agents { agents = sorted }
+            if list != groups { groups = list }
             if problem != nil { problem = nil }
             listen()
         case .failure(let error):
-            agents = []
+            groups = []
             problem = (error as? FloeError)?.message ?? "Cannot read floe's agent list"
         }
         if stale {

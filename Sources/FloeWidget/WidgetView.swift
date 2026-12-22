@@ -15,7 +15,9 @@ extension Status {
 
 struct WidgetView: View {
     static let width: CGFloat = 280
-    private static let rowsBeforeScrolling = 10
+    /// How tall the rows get before they scroll, and what an opened row adds.
+    private static let rowsHeight: CGFloat = 440
+    private static let openedHeight: CGFloat = 240
 
     @ObservedObject var store: AgentStore
     let open: (Agent) -> Void
@@ -25,6 +27,9 @@ struct WidgetView: View {
     @State private var starting = false
     // Kept here so that a half-written prompt survives closing its row.
     @State private var drafts: [Agent.ID: String] = [:]
+    /// The groups as they were when the pointer came over the rows, whose
+    /// places they keep until it leaves or rests.
+    @State private var places: [AgentGroup]?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -37,10 +42,12 @@ struct WidgetView: View {
                 note(problem)
             } else if store.agents.isEmpty {
                 note("No agents running")
-            } else if store.agents.count > Self.rowsBeforeScrolling {
-                ScrollView { rows }.frame(height: 440)
             } else {
-                rows
+                // Also when there is nothing to scroll, as a prompt's field
+                // would lose the keyboard if this came and went.
+                RowsScroller(maxHeight: Self.rowsHeight + (hasOpened ? Self.openedHeight : 0)) {
+                    rows.whilePointing { places = $0 ? store.groups : nil }
+                }
             }
         }
         .padding(.vertical, 12)
@@ -80,10 +87,21 @@ struct WidgetView: View {
         .padding(.horizontal, 14)
     }
 
+    private var groups: [AgentGroup] {
+        places.map { AgentGroup.keepingPlaces(of: $0, in: store.groups) } ?? store.groups
+    }
+
+    private var hasOpened: Bool { store.agents.contains { $0.id == expanded } }
+
     private var rows: some View {
         TimelineView(.periodic(from: .now, by: 15)) { timeline in
+            let groups = groups
             VStack(spacing: 0) {
-                ForEach(store.agents) { agent in
+                ForEach(groups.flatMap(\.agents)) { agent in
+                    if groups.count > 1, let group = groups.first(where: { $0.agents.first?.id == agent.id }),
+                       let project = group.project {
+                        GroupHeading(title: group.title, path: project.path, isFirst: group.id == groups.first?.id)
+                    }
                     HStack(alignment: .top, spacing: 0) {
                         Button { open(agent) } label: { AgentRow(agent: agent, now: timeline.date) }
                             .buttonStyle(RowStyle())
