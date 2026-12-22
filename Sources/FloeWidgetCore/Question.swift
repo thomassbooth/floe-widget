@@ -74,6 +74,13 @@ extension KeyedDecodingContainer {
 extension Agent {
     /// The question to answer now, if floe knows it.
     public var asked: Question? { status == .blocked ? question : nil }
+
+    /// What it waits for, in a line or two. Claude Code's own message says
+    /// that it needs permission even when it asks a question.
+    public var wants: String {
+        guard let asked, asked.kind == .choice, let text = asked.items.first?.text, !text.isEmpty else { return message }
+        return text
+    }
 }
 
 /// An answer being put together. It holds the question it was made for, so it

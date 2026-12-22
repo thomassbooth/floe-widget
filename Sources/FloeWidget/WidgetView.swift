@@ -108,7 +108,7 @@ struct WidgetView: View {
                     }
                     HStack(alignment: .top, spacing: 0) {
                         Button { open(agent) } label: {
-                            AgentRow(agent: agent, now: timeline.date, subagentLines: heldLines(of: agent))
+                            AgentRow(agent: agent, now: timeline.date, subagentLines: heldLines(of: agent), isOpen: expanded == agent.id)
                         }
                             .buttonStyle(RowStyle())
                             .help("Go to \(agent.target)")
@@ -189,6 +189,8 @@ private struct AgentRow: View {
     let agent: Agent
     let now: Date
     let subagentLines: Int?
+    /// Whether its question, if it has one, is open below.
+    let isOpen: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -211,8 +213,8 @@ private struct AgentRow: View {
                 Text(agent.session)
                     .font(.system(size: 11))
                     .foregroundStyle(Color.quiet)
-                if !agent.message.isEmpty {
-                    Text(agent.message)
+                if !isOpen || agent.asked == nil, !agent.wants.isEmpty {
+                    Text(agent.wants)
                         .font(.system(size: 11))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)

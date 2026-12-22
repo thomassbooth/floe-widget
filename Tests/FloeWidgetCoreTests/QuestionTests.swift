@@ -30,6 +30,14 @@ private func question(_ json: String) throws -> Question { try #require(try agen
     #expect(q.items[0].options.map(\.description) == ["The first", ""])
 }
 
+@Test func saysWhatAnAgentAsksRatherThanThatItNeedsPermission() throws {
+    #expect(try agent(one).wants == "Which library?")
+    #expect(try agent(one, status: "working").wants == "asks")
+    #expect(try agent(nil).wants == "asks")
+    let permission = one.replacingOccurrences(of: "choice", with: "permission")
+    #expect(try agent(permission).wants == "asks")
+}
+
 @Test func onlyABlockedAgentHasAQuestionToAnswer() throws {
     #expect(try agent(nil).asked == nil)
     #expect(try agent("null").asked == nil)
