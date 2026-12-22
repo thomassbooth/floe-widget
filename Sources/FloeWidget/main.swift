@@ -9,11 +9,22 @@ final class ClickThroughHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+/// Borderless panels refuse the keyboard, which the text fields need.
+final class WidgetPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+
+    /// Glass turns blurry in a window that does not look active, which would
+    /// be nearly always here. AppKit has no public way to ask for the clear
+    /// look; without this method, the glass would only go back to blurring.
+    @objc func hasKeyAppearance() -> Bool { true }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let store = AgentStore(floe: Floe.find())
     private let defaults = UserDefaults.standard
-    private var panel: NSPanel!
+    private var panel: WidgetPanel!
     private var item: NSStatusItem!
+    private var agentMenu: AgentMenu!
     private var watching: AnyCancellable?
     private var terminated: DispatchSourceSignal?
 
@@ -40,14 +51,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func makePanel() {
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: WidgetView.width, height: 100),
-                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel = WidgetPanel(contentRect: NSRect(x: 0, y: 0, width: WidgetView.width, height: 100),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.title = "floe"
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
+        // Clicking a row leaves the keyboard with the app in front; only a
+        // text field takes it.
+        panel.becomesKeyOnlyIfNeeded = true
         let view = ClickThroughHostingView(rootView: WidgetView(
             store: store,
             open: { [weak self] in self?.open($0) },
@@ -109,14 +123,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit floe Widget", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        agentMenu = AgentMenu(menu: menu, store: store) { [weak self] in self?.open($0) }
         item.menu = menu
     }
 
     func menuNeedsUpdate(_: NSMenu) {
+        agentMenu.update()
         showItem.state = panel.isVisible ? .on : .off
         topItem.state = defaults.bool(forKey: "onTop") ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
+
+    func menuWillOpen(_: NSMenu) { agentMenu.willOpen() }
+    func menuDidClose(_: NSMenu) { agentMenu.didClose() }
+    func menu(_: NSMenu, willHighlight item: NSMenuItem?) { agentMenu.highlight(item) }
 
     private func showSummary(_ agents: [Agent]) {
         let summary = Agent.summary(agents)
@@ -178,4 +198,14 @@ let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.accessory)
+// Never shown, but text fields get Cmd+V and the like from it.
+let edit = NSMenu(title: "Edit")
+for (title, action, key) in [("Undo", "undo:", "z"), ("Redo", "redo:", "Z"), ("Cut", "cut:", "x"),
+                             ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")] {
+    edit.addItem(withTitle: title, action: Selector((action)), keyEquivalent: key)
+}
+let editItem = NSMenuItem()
+editItem.submenu = edit
+app.mainMenu = NSMenu()
+app.mainMenu?.addItem(editItem)
 app.run()
