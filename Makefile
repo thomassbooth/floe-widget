@@ -21,11 +21,16 @@ endif
 test:
 	swift test $(TESTFLAGS)
 
-# Quit the widget before installing over a running one.
+# Replaces the old widget: quits it wherever it was opened from, and moves the
+# new one into place so that no second copy is left in build.
 install: app
+	@pkill -x FloeWidget || true
+	@for i in $$(seq 50); do pgrep -x FloeWidget >/dev/null || exit 0; sleep 0.1; done; \
+		echo "the old widget did not quit" >&2; exit 1
 	mkdir -p ~/Applications
 	rm -rf ~/Applications/"floe Widget.app"
-	cp -R "$(APP)" ~/Applications/
+	mv "$(APP)" ~/Applications/
+	open ~/Applications/"floe Widget.app"
 
 clean:
 	rm -rf .build build
