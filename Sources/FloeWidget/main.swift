@@ -12,6 +12,11 @@ final class ClickThroughHostingView<Content: View>: NSHostingView<Content> {
 /// Borderless panels refuse the keyboard, which the text fields need.
 final class WidgetPanel: NSPanel {
     override var canBecomeKey: Bool { true }
+
+    /// Glass turns blurry in a window that does not look active, which would
+    /// be nearly always here. AppKit has no public way to ask for the clear
+    /// look; without this method, the glass would only go back to blurring.
+    @objc func hasKeyAppearance() -> Bool { true }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
