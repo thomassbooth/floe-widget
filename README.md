@@ -15,8 +15,8 @@ The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 - `+` starts an agent in a folder, or in a git worktree of a branch, with a
   prompt if you like. It runs with your login shell's environment.
 - It sits on the desktop, behind your windows. Drag it by its header.
-- The menu bar icon lists the agents too. It also hides the widget, keeps it on top of your windows instead, or
-  opens it at login.
+- The menu bar icon lists the agents too. It also hides the widget, keeps it on
+  top of your windows instead, or opens it at login.
 
 It needs macOS 14, a `floe` whose `focus-window` has `--switch`, and Swift (Xcode or its Command Line
 Tools) to build:
