@@ -193,4 +193,14 @@ let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.accessory)
+// Never shown, but text fields get Cmd+V and the like from it.
+let edit = NSMenu(title: "Edit")
+for (title, action, key) in [("Undo", "undo:", "z"), ("Redo", "redo:", "Z"), ("Cut", "cut:", "x"),
+                             ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")] {
+    edit.addItem(withTitle: title, action: Selector((action)), keyEquivalent: key)
+}
+let editItem = NSMenuItem()
+editItem.submenu = edit
+app.mainMenu = NSMenu()
+app.mainMenu?.addItem(editItem)
 app.run()
