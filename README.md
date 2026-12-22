@@ -38,9 +38,9 @@ The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 - The menu bar icon lists the agents too, in the same groups. It also hides the
   widget, keeps it on top of your windows instead, or opens it at login.
 
-It needs macOS 14, a `floe` whose `focus-window` has `--json` (and that has
-`agent answer`, to answer questions), and Swift (Xcode or its Command Line
-Tools) to build:
+It needs macOS 14, floe 0.10.0 or newer, and Swift (Xcode or its Command Line
+Tools) to build. With an older floe it cannot group agents, list their
+subagents, show their branches or answer their questions.
 
 ```sh
 make install   # build it, replace the old one in ~/Applications and open it
