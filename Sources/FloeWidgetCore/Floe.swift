@@ -4,6 +4,9 @@ public struct FloeError: Error, Equatable {
     public let message: String
     /// What floe had printed before it failed.
     var output = ""
+
+    public init(message: String) { self.message = message }
+    init(message: String, output: String) { (self.message, self.output) = (message, output) }
 }
 
 /// Runs the floe command. Its calls block, so keep them off the main thread.
@@ -31,16 +34,16 @@ public struct Floe: Sendable {
         nothing in its windows needs to keep running.
         """)
 
-    /// Focuses the agent's window and says which floe client shows it. If no
-    /// terminal shows its session, the one used last switches to it; nil
-    /// means floe is not in any terminal.
-    public func show(_ agent: Agent) throws -> pid_t? {
+    /// Focuses a window and says which floe client shows it. If no terminal
+    /// shows its session, the one used last switches to it; nil means floe is
+    /// not in any terminal.
+    public func show(target: String) throws -> pid_t? {
         struct Shown: Decodable {
             let client: pid_t?
             enum CodingKeys: String, CodingKey { case client = "client_pid" }
         }
         do {
-            let data = try run(["focus-window", "--switch", "--json", "-t", agent.target])
+            let data = try run(["focus-window", "--switch", "--json", "-t", target])
             return try JSONDecoder().decode(Shown.self, from: data).client
         } catch let error as FloeError where error.message.contains("flag provided but not defined") {
             throw Floe.tooOld

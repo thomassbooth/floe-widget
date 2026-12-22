@@ -23,6 +23,15 @@ The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
   choices or questions go together with the Answer button at the end. An answer
   only ever goes to the question you saw, and floe says so if that has changed.
   An agent without Answer has to be answered in its window.
+- An opened agent in a git repository also shows its branch, the lines it added
+  and removed since it left the default branch, committed or not, and its pull
+  request. Click the pull request to open it, or the lines to see the diff: on
+  GitHub or, without a pull request, in a floe window.
+- Once an opened agent's branch is merged and the agent has exited, its
+  worktree is listed under the agents, to be removed with its local branch.
+  This first checks again that it is merged, that all of it is committed and
+  that no program is running in it. It never touches a main checkout or
+  anything on GitHub.
 - `+` starts an agent in a folder, or in a git worktree of a branch, with a
   prompt if you like. It runs with your login shell's environment.
 - It sits on the desktop, behind your windows. Drag it by its header.
@@ -41,4 +50,8 @@ make test
 It looks for `floe` in Homebrew's and other usual places, then on `PATH`. Set
 `FLOE_WIDGET_BIN` to use another. It must be the same build as the running
 floe server.
+
+An agent's branch needs a floe that reports where its agents work, and pull
+requests need [`gh`](https://cli.github.com), signed in. The widget works
+without either.
 # floe-widget

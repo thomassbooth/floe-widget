@@ -5,10 +5,14 @@ import FloeWidgetCore
 enum Terminal {
     /// Goes to an agent's window. Blocks, so call it off the main thread.
     static func show(_ agent: Agent, floe: Floe) throws {
-        if let client = try floe.show(agent) {
+        try show(target: agent.target, session: agent.session, floe: floe)
+    }
+
+    static func show(target: String, session: String, floe: Floe) throws {
+        if let client = try floe.show(target: target) {
             raise(client: client)
         } else {
-            try open(session: agent.session, floe: floe)
+            try open(session: session, floe: floe)
         }
     }
 
