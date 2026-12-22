@@ -22,7 +22,7 @@ It needs macOS 14, a `floe` whose `focus-window` has `--switch`, and Swift (Xcod
 Tools) to build:
 
 ```sh
-make install   # build it and copy it to ~/Applications
+make install   # build it, replace the old one in ~/Applications and open it
 make test
 ```
 
