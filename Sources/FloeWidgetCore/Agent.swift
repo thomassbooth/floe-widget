@@ -37,6 +37,7 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
     public let window: Int
     public let pane: Int
     public let label: String
+    /// The program it is, such as "claude" or "codex".
     public let kind: String
     public let status: Status
     public let since: Date?
@@ -50,6 +51,8 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
 
     public var id: Int { pane }
     public var name: String { label.isEmpty ? kind : label }
+    /// Its kind, unless the name says so.
+    public var detail: String? { kind.isEmpty || name == kind ? nil : kind }
     /// Whether what is typed into it could answer a question. floe refuses to
     /// prompt it then.
     public var mayBeAsking: Bool { status == .blocked || status == .quiet }
