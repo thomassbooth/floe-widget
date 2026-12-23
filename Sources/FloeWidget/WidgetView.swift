@@ -211,17 +211,14 @@ private struct AgentRow: View {
                 .foregroundStyle(agent.status.color)
                 .frame(width: 12)
             VStack(alignment: .leading, spacing: 1) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(agent.name)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(agent.status == .idle ? Color.quiet : .primary)
-                    Spacer(minLength: 8)
-                    Text(detail)
-                        .font(.system(size: 11))
-                        .monospacedDigit()
-                        .foregroundStyle(agent.status.color)
-                        .layoutPriority(1)
+                // Where not all of it fits, the status goes, which the mark
+                // shows too. After that the name is cut off.
+                ViewThatFits(in: .horizontal) {
+                    title(status)
+                    title(agent.since.map { age(since: $0, now: now) } ?? "")
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel([agent.name, agent.detail, status].compactMap { $0 }.joined(separator: ", "))
                 if !isOpen || agent.asked == nil, !agent.wants.isEmpty {
                     Text(agent.wants)
                         .font(.system(size: 11))
@@ -238,6 +235,26 @@ private struct AgentRow: View {
         .contentShape(Rectangle())
     }
 
+    private func title(_ status: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(agent.name)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(agent.status == .idle ? Color.quiet : .primary)
+            if let kind = agent.detail {
+                Text(" · " + kind)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.quiet)
+                    .layoutPriority(1)
+            }
+            Spacer(minLength: 8)
+            Text(status)
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .foregroundStyle(agent.status.color)
+                .layoutPriority(1)
+        }
+    }
+
     private var mark: Text {
         // The bullet is too faint beside the other marks.
         agent.status == .working
@@ -245,7 +262,7 @@ private struct AgentRow: View {
             : Text(agent.status.mark)
     }
 
-    private var detail: String {
+    private var status: String {
         guard let since = agent.since else { return agent.status.rawValue }
         return "\(agent.status.rawValue) · \(age(since: since, now: now))"
     }

@@ -4,21 +4,26 @@ import Testing
 
 private let now = Date(timeIntervalSince1970: 1_797_948_000)
 
-private func agent(_ status: Status, label: String = "", minutes: Double? = 4, message: String = "") -> Agent {
+private func agent(_ status: Status, label: String = "fix login", minutes: Double? = 4, message: String = "") -> Agent {
     Agent(target: "main:1", session: "main", window: 1, pane: 1, label: label, kind: "claude", status: status,
           since: minutes.map { now.addingTimeInterval(-$0 * 60) }, message: message)
 }
 
 @Test func menuDetailHasStatusAndAge() {
-    #expect(agent(.working).menuDetail(now: now) == "working 4m")
-    #expect(agent(.idle, minutes: nil).menuDetail(now: now) == "idle")
+    #expect(agent(.working).menuDetail(now: now) == "claude · working 4m")
+    #expect(agent(.idle, minutes: nil).menuDetail(now: now) == "claude · idle")
 }
 
 @Test func menuDetailHasTheMessageWhileBlockedOrFailed() {
-    #expect(agent(.blocked, message: "May I?").menuDetail(now: now) == "blocked 4m · May I?")
-    #expect(agent(.blocked).menuDetail(now: now) == "blocked 4m")
-    #expect(agent(.failed, message: "Overloaded").menuDetail(now: now) == "failed 4m · Overloaded")
-    #expect(agent(.done, message: "May I?").menuDetail(now: now) == "done 4m")
+    #expect(agent(.blocked, message: "May I?").menuDetail(now: now) == "claude · blocked 4m · May I?")
+    #expect(agent(.blocked).menuDetail(now: now) == "claude · blocked 4m")
+    #expect(agent(.failed, message: "Overloaded").menuDetail(now: now) == "claude · failed 4m · Overloaded")
+    #expect(agent(.done, message: "May I?").menuDetail(now: now) == "claude · done 4m")
+}
+
+@Test func menuDetailLeavesOutAKindThatTheTitleSays() {
+    #expect(agent(.working, label: "").menuTitle == "claude")
+    #expect(agent(.working, label: "").menuDetail(now: now) == "working 4m")
 }
 
 @Test func longMenuTextIsCutButKeepsTheStatus() {
