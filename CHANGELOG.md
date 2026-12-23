@@ -3,6 +3,16 @@
 What changed in each release of floe widget. This file is generated from the
 GitHub release notes; do not edit it by hand.
 
+## [v0.3.0](https://github.com/thomassbooth/floe-widget/releases/tag/v0.3.0) - 2026-12-23
+
+<!-- Release notes generated using configuration in .github/release.yml at v0.3.0 -->
+
+### Fixes
+* Keep listing agents when one has failed or gone quiet by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/10
+### Changes
+* Stop showing each agent's session by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/9
+* Show which agent each one is, such as claude or codex by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/11
+
 ## [v0.2.0](https://github.com/thomassbooth/floe-widget/releases/tag/v0.2.0) - 2026-12-22
 
 <!-- Release notes generated using configuration in .github/release.yml at v0.2.0 -->
