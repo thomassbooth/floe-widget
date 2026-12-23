@@ -20,11 +20,13 @@ private func subagent(_ name: String, _ state: Status, minutes: Double = 4) -> S
         ,"subagents":[
           {"id":"a1","kind":"Explore","description":"Find the parser","state":"blocked","since":"2026-12-22T18:00:00.5+04:00","message":"May I?"},
           {"kind":"Explore","state":"working","since":"2026-12-22T18:00:00+04:00"},
-          {"state":"idle","since":"2026-12-22T18:00:00+04:00"}]
+          {"state":"idle","since":"2026-12-22T18:00:00+04:00"},
+          {"state":"idle","failed":true,"since":"2026-12-22T18:00:00+04:00"}]
         """))
-    #expect(list.map(\.title) == ["Find the parser", "Explore", "subagent"])
-    #expect(list.map(\.detail) == ["Explore", nil, nil])
-    #expect(list.map(\.isFinished) == [false, false, true])
+    #expect(list.map(\.title) == ["Find the parser", "Explore", "subagent", "subagent"])
+    #expect(list.map(\.detail) == ["Explore", nil, nil, nil])
+    #expect(list.map(\.isFinished) == [false, false, true, true])
+    #expect(list.map(\.status) == [.blocked, .working, .idle, .failed])
     #expect(list[0].since == start)
     #expect(list[0].message == "May I?")
 }

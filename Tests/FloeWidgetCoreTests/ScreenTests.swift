@@ -4,13 +4,13 @@ import Testing
 
 private let rule = String(repeating: "─", count: 104)
 
-private func tidy(_ lines: String..., blocked: Bool = false) -> [String] {
-    tidyScreen(lines.joined(separator: "\n"), blocked: blocked).components(separatedBy: "\n")
+private func tidy(_ lines: String..., mayBeAsking: Bool = false) -> [String] {
+    tidyScreen(lines.joined(separator: "\n"), mayBeAsking: mayBeAsking).components(separatedBy: "\n")
 }
 
 @Test func blankLinesAndTrailingSpacesGo() {
     #expect(tidy("", "  ", "one  ", "", "   ", "", "  two", "", "") == ["one", "", "  two"])
-    #expect(tidyScreen("\n  \n\n", blocked: false) == "")
+    #expect(tidyScreen("\n  \n\n", mayBeAsking: false) == "")
 }
 
 @Test func rulesAreShortened() {
@@ -37,7 +37,7 @@ private func tidy(_ lines: String..., blocked: Bool = false) -> [String] {
 
 @Test func ordinaryTextIsLeftAlone() {
     let lines = ["⏺ Ran --verbose; a_b == c ** 2", "  - ❯ is a prompt", "0000000000000000000000000000"]
-    #expect(tidyScreen(lines.joined(separator: "\n"), blocked: false) == lines.joined(separator: "\n"))
+    #expect(tidyScreen(lines.joined(separator: "\n"), mayBeAsking: false) == lines.joined(separator: "\n"))
 }
 
 @Test func theInputBoxAndItsStatusLinesGo() {
@@ -48,7 +48,7 @@ private func tidy(_ lines: String..., blocked: Bool = false) -> [String] {
 }
 
 @Test func aBlockedAgentKeepsEverything() {
-    #expect(tidy("Go on?", rule, "❯ Yes", rule, "  No", blocked: true).count == 5)
+    #expect(tidy("Go on?", rule, "❯ Yes", rule, "  No", mayBeAsking: true).count == 5)
 }
 
 // The agent's status can lag behind its screen, so a question has to survive

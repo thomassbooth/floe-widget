@@ -9,7 +9,7 @@ extension Agent {
     public func menuDetail(now: Date) -> String {
         var state = status.rawValue
         if let since { state += " " + age(since: since, now: now) }
-        if status == .blocked, !message.isEmpty { state += " · " + shortened(message, to: 48) }
+        if status == .blocked || status == .failed, !message.isEmpty { state += " · " + shortened(message, to: 48) }
         return state
     }
 }

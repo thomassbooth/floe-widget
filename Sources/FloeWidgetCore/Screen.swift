@@ -5,17 +5,17 @@ extension Floe {
     public func screen(of agent: Agent) throws -> String {
         // Enough that real content is left above an input box and its footer.
         let data = try run(["agent", "read", agent.target, "--lines", "40"])
-        return tidyScreen(String(decoding: data, as: UTF8.self), blocked: agent.status == .blocked)
+        return tidyScreen(String(decoding: data, as: UTF8.self), mayBeAsking: agent.mayBeAsking)
     }
 }
 
 /// Makes text from a wide terminal readable where its lines have to wrap: no
 /// trailing spaces, no full-width rules, no wide gaps and no needless blank
 /// lines. It also drops an agent's empty input box and the status lines below
-/// it, but never when the agent is blocked, as its question is down there.
-public func tidyScreen(_ text: String, blocked: Bool) -> String {
+/// it, but never when the agent may be asking something, as that is down there.
+public func tidyScreen(_ text: String, mayBeAsking: Bool) -> String {
     var lines = text.components(separatedBy: .newlines).map(tidyLine)
-    if !blocked, let box = inputBox(in: lines) { lines.removeSubrange(box...) }
+    if !mayBeAsking, let box = inputBox(in: lines) { lines.removeSubrange(box...) }
 
     var tidy: [String] = []
     for line in lines where !(line.isEmpty && tidy.last?.isEmpty ?? true) { tidy.append(line) }

@@ -26,8 +26,17 @@ private func parse(_ agents: String...) throws -> [Agent] {
 @Test func whatNeedsYouComesFirstLongestWaitingFirst() throws {
     let agents = try parse(
         agent(1, "idle"), agent(2, "working"), agent(3, "blocked", since: "2026-12-22T18:05:00+04:00"),
-        agent(4, "done"), agent(5, "blocked"))
-    #expect(Agent.byUrgency(agents).map(\.pane) == [5, 3, 4, 2, 1])
+        agent(4, "done"), agent(5, "blocked"), agent(6, "quiet"), agent(7, "failed"))
+    #expect(Agent.byUrgency(agents).map(\.pane) == [5, 3, 7, 4, 6, 2, 1])
+}
+
+@Test func anUnknownStatusDoesNotCostTheList() throws {
+    #expect(try parse(agent(1, "working"), agent(2, "pondering")).map(\.status) == [.working, .quiet])
+}
+
+@Test func onlyAnAgentThatMayBeAskingTakesNoPrompt() throws {
+    let agents = try parse(agent(1, "blocked"), agent(2, "quiet"), agent(3, "failed"), agent(4, "done"), agent(5, "idle"))
+    #expect(agents.filter(\.mayBeAsking).map(\.pane) == [1, 2])
 }
 
 @Test func summaryLeavesOutIdleAgents() throws {

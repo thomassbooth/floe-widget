@@ -2,10 +2,12 @@
 
 A desktop widget for macOS that shows what the coding agents in
 [floe](https://github.com/thomassbooth/floe) are doing: blocked on a
-question, done but not looked at yet, working or idle, and for how long.
-The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
+question, failed, done but not looked at yet, quiet, working or idle, and for
+how long. The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 
-- Agents that need you come first, with what they are asking.
+- Agents that need you come first, with what they are asking or why they failed.
+- A quiet agent's screen has stopped changing, and floe cannot tell whether it is
+  done or waiting for an answer, so it has to be prompted in its window.
 - Agents in more than one project are grouped by it, the project with the most
   urgent agent first. All worktrees of a repository are one project. This needs
   a floe that says where its agents run.
@@ -40,7 +42,8 @@ The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 
 It needs macOS 14, floe 0.10.0 or newer, and Swift (Xcode or its Command Line
 Tools) to build. With an older floe it cannot group agents, list their
-subagents, show their branches or answer their questions.
+subagents, show their branches or answer their questions. Failed and quiet
+agents need floe 0.13.0.
 
 ```sh
 make install   # build it, replace the old one in ~/Applications and open it

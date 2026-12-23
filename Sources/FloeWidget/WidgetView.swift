@@ -5,7 +5,9 @@ extension Status {
     var color: Color {
         switch self {
         case .blocked: return .orange
+        case .failed: return Color(red: 1, green: 0.45, blue: 0.4)
         case .done: return .green
+        case .quiet: return .yellow
         // Lighter than .blue, which sinks into a mid-toned wallpaper.
         case .working: return Color(red: 0.4, green: 0.75, blue: 1)
         case .idle: return .quiet
@@ -64,7 +66,7 @@ struct WidgetView: View {
         HStack(spacing: 10) {
             Text("floe").fontWeight(.semibold)
             Spacer()
-            ForEach([Status.blocked, .done, .working], id: \.self) { status in
+            ForEach(Status.counted, id: \.self) { status in
                 let n = store.agents.filter { $0.status == status }.count
                 if n > 0 {
                     Text("\(status.mark) \(n)")
@@ -112,7 +114,7 @@ struct WidgetView: View {
                             AgentRow(agent: agent, now: timeline.date, subagentLines: heldLines(of: agent), isOpen: expanded == agent.id)
                         }
                             .buttonStyle(RowStyle())
-                            .help("Go to \(agent.target)")
+                            .help(help(agent))
                         disclosure(agent)
                     }
                     if expanded == agent.id, let floe = store.floe {
@@ -140,6 +142,11 @@ struct WidgetView: View {
             }
             .padding(.horizontal, 6)
         }
+    }
+
+    private func help(_ agent: Agent) -> String {
+        let place = "Go to \(agent.target)"
+        return agent.status == .quiet ? place + "\nIt has gone quiet: done, or waiting for an answer" : place
     }
 
     private func disclosure(_ agent: Agent) -> some View {

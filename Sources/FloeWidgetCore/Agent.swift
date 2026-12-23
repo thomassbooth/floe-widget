@@ -2,7 +2,18 @@ import Foundation
 
 public enum Status: String, Decodable, CaseIterable, Sendable {
     // In the order the widget lists them: what needs you comes first.
-    case blocked, done, working, idle
+    // A quiet agent's screen has stopped changing, and floe cannot tell whether
+    // it is done or waiting for an answer.
+    case blocked, failed, done, quiet, working, idle
+
+    /// The ones worth counting.
+    public static let counted = allCases.filter { $0 != .idle }
+
+    /// A status that only a newer floe knows must not cost the whole list. All
+    /// that can be said of it is what quiet says: go and look.
+    public init(from decoder: Decoder) throws {
+        self = Status(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .quiet
+    }
 
     var rank: Int { Status.allCases.firstIndex(of: self)! }
 
@@ -10,7 +21,9 @@ public enum Status: String, Decodable, CaseIterable, Sendable {
     public var mark: String {
         switch self {
         case .blocked: return "?"
+        case .failed: return "✗"
         case .done: return "✓"
+        case .quiet: return "~"
         case .working: return "•"
         case .idle: return "–"
         }
@@ -37,6 +50,9 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
 
     public var id: Int { pane }
     public var name: String { label.isEmpty ? kind : label }
+    /// Whether what is typed into it could answer a question. floe refuses to
+    /// prompt it then.
+    public var mayBeAsking: Bool { status == .blocked || status == .quiet }
 
     public static func parse(_ json: Data) throws -> [Agent] {
         let decoder = JSONDecoder()
@@ -62,9 +78,9 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
         }
     }
 
-    /// Such as "? 1  ✓ 2  • 3", without idle agents; "" if all are idle.
+    /// Such as "? 1  ✓ 2  • 3", in the order of the list, without idle agents; "" if all are idle.
     public static func summary(_ agents: [Agent]) -> String {
-        [Status.blocked, .done, .working].compactMap { status in
+        Status.counted.compactMap { status in
             let n = agents.filter { $0.status == status }.count
             return n > 0 ? "\(status.mark) \(n)" : nil
         }.joined(separator: "  ")
