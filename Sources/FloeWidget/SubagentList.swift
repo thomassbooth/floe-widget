@@ -48,7 +48,7 @@ private struct SubagentLine: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             mark
-                .foregroundStyle(subagent.state.color)
+                .foregroundStyle(subagent.status.color)
                 .frame(width: Self.markWidth)
                 .padding(.trailing, Self.gap)
             // The kind shows only where all of it fits.
@@ -84,21 +84,21 @@ private struct SubagentLine: View {
         switch subagent.state {
         case .blocked: return Status.blocked.color
         case .idle: return .quiet
-        case .working, .done: return .primary
+        case .failed, .quiet, .working, .done: return .primary
         }
     }
 
     private var mark: Text {
-        switch subagent.state {
+        switch subagent.status {
         case .working: return Text("●").font(.system(size: 7)).baselineOffset(1)
         // Ticked off quietly, as it wants nobody.
         case .idle: return Text(Status.done.mark).font(.system(size: 10, weight: .semibold))
-        case .blocked, .done: return Text(subagent.state.mark).font(.system(size: 11, weight: .bold))
+        case .blocked, .failed, .quiet, .done: return Text(subagent.status.mark).font(.system(size: 11, weight: .bold))
         }
     }
 
     private var spoken: String {
-        let state = subagent.isFinished ? "finished" : subagent.state.rawValue
+        let state = subagent.status == .idle ? "finished" : subagent.status.rawValue
         let time = subagent.since.map { age(since: $0, now: now) }
         return (["Subagent " + subagent.title, subagent.detail, state, time] as [String?]).compactMap { $0 }.joined(separator: ", ")
     }

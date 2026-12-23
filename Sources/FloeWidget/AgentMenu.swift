@@ -114,7 +114,7 @@ final class AgentMenu: NSObject {
         item.representedObject = agent
         item.isEnabled = true
         item.image = agent.status.menuImage(template: item.isHighlighted)
-        item.toolTip = agent.status == .blocked && !agent.wants.isEmpty ? agent.wants : nil
+        item.toolTip = agent.wants.isEmpty ? nil : agent.wants
         item.title = agent.menuTitle
         let detail = agent.menuDetail(now: Date())
         if #available(macOS 14.4, *) {
@@ -137,7 +137,9 @@ private extension Status {
     var menuColor: NSColor {
         switch self {
         case .blocked: return .systemOrange
+        case .failed: return .systemRed
         case .done: return .systemGreen
+        case .quiet: return .systemYellow
         case .working: return .systemBlue
         case .idle: return .secondaryLabelColor
         }

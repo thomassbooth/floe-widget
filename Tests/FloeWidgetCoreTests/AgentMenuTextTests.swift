@@ -14,9 +14,10 @@ private func agent(_ status: Status, label: String = "", minutes: Double? = 4, m
     #expect(agent(.idle, minutes: nil).menuDetail(now: now) == "idle")
 }
 
-@Test func menuDetailHasTheMessageOnlyWhileBlocked() {
+@Test func menuDetailHasTheMessageWhileBlockedOrFailed() {
     #expect(agent(.blocked, message: "May I?").menuDetail(now: now) == "blocked 4m · May I?")
     #expect(agent(.blocked).menuDetail(now: now) == "blocked 4m")
+    #expect(agent(.failed, message: "Overloaded").menuDetail(now: now) == "failed 4m · Overloaded")
     #expect(agent(.done, message: "May I?").menuDetail(now: now) == "done 4m")
 }
 

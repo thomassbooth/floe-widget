@@ -10,9 +10,15 @@ struct PromptField: View {
     @ObservedObject private var outbox = Outbox.shared
     @FocusState private var focused: Bool
 
-    private var blocked: Bool { agent.status == .blocked }
+    /// floe would refuse a prompt.
+    private var held: Bool { agent.mayBeAsking }
     private var sending: Bool { outbox.sending.contains(agent.id) }
-    private var canSend: Bool { !blocked && !sending && Floe.promptText(draft) != nil }
+    private var canSend: Bool { !held && !sending && Floe.promptText(draft) != nil }
+
+    private var reason: String {
+        if agent.status == .quiet { return "It may be waiting for an answer, so prompt it in its window" }
+        return agent.asked == nil ? "Answer its question in its window first" : "Answer its question first"
+    }
 
     /// The field would wrap a long name rather than truncate it.
     private var placeholder: String {
@@ -22,17 +28,17 @@ struct PromptField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            // A blocked agent's draft stays in sight, to send later.
-            if !blocked || !draft.isEmpty { field }
-            if blocked {
-                note(agent.asked == nil ? "Answer its question in its window first" : "Answer its question first")
+            // A draft for an agent that takes none now stays in sight, to send later.
+            if !held || !draft.isEmpty { field }
+            if held {
+                note(reason)
             } else if let failure = outbox.failures[agent.id] {
                 note(failure)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: draft) { outbox.failures[agent.id] = nil }
-        .onChange(of: blocked) { outbox.failures[agent.id] = nil }
+        .onChange(of: held) { outbox.failures[agent.id] = nil }
         .onDisappear { outbox.failures[agent.id] = nil }
     }
 
@@ -52,7 +58,7 @@ struct PromptField: View {
                     NSApp.sendAction(#selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)), to: nil, from: nil)
                     return .handled
                 }
-                .disabled(blocked || sending)
+                .disabled(held || sending)
                 .padding(.vertical, 5)
             Button(action: send) {
                 Group {

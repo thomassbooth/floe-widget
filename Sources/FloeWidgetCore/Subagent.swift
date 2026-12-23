@@ -9,6 +9,10 @@ public struct Subagent: Decodable, Equatable, Sendable {
     public let state: Status
     public let since: Date?
     public let message: String?
+    /// Whether it finished by failing. Older versions of floe leave this out.
+    public var failed: Bool?
+
+    public var status: Status { failed == true ? .failed : state }
 
     public var isFinished: Bool { state == .idle }
 
