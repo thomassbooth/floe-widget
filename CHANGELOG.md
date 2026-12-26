@@ -3,6 +3,15 @@
 What changed in each release of floe widget. This file is generated from the
 GitHub release notes; do not edit it by hand.
 
+## [v0.4.0](https://github.com/thomassbooth/floe-widget/releases/tag/v0.4.0) - 2026-12-26
+
+<!-- Release notes generated using configuration in .github/release.yml at v0.4.0 -->
+
+### Fixes
+* Stop offering answers that only an agent's window takes by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/13
+### Changes
+* Show what each agent says it is doing by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/14
+
 ## [v0.3.0](https://github.com/thomassbooth/floe-widget/releases/tag/v0.3.0) - 2026-12-23
 
 <!-- Release notes generated using configuration in .github/release.yml at v0.3.0 -->
