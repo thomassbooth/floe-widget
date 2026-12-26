@@ -137,6 +137,14 @@ private struct QuestionView: View {
                 .padding(8)
                 .background(.primary.opacity(0.07), in: Self.shape)
                 .overlay(Self.shape.strokeBorder(Status.blocked.color.opacity(0.5)))
+            if let dir = item.dir, !dir.isEmpty {
+                Text("Runs in " + (dir as NSString).abbreviatingWithTildeInPath)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.quiet)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8)
+            }
         } else {
             VStack(alignment: .leading, spacing: 1) {
                 if !item.header.isEmpty {
@@ -152,7 +160,9 @@ private struct QuestionView: View {
 
     private func option(j: Int, of i: Int) -> some View {
         let item = question.items[i]
+        let option = item.options[j]
         let chosen = answer.isChosen(j, of: i)
+        let notes = [option.description, option.inWindow ? "Only in its window" : ""].filter { !$0.isEmpty }
         return Button { choose(j, of: i) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if !question.takesOneChoice {
@@ -163,10 +173,8 @@ private struct QuestionView: View {
                         .frame(width: 14)
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(item.options[j].label).font(.system(size: 12, weight: .medium))
-                    if !item.options[j].description.isEmpty {
-                        Text(item.options[j].description).font(.system(size: 11)).foregroundStyle(Color.quiet)
-                    }
+                    Text(option.label).font(.system(size: 12, weight: .medium))
+                    ForEach(notes, id: \.self) { Text($0).font(.system(size: 11)).foregroundStyle(Color.quiet) }
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -178,8 +186,8 @@ private struct QuestionView: View {
             .padding(.vertical, 5)
         }
         .buttonStyle(OptionStyle(chosen: chosen))
-        .disabled(!canSend)
-        .accessibilityLabel([item.options[j].label, item.options[j].description].filter { !$0.isEmpty }.joined(separator: ", "))
+        .disabled(!canSend || option.inWindow)
+        .accessibilityLabel(([option.label] + notes).joined(separator: ", "))
         .accessibilityAddTraits(chosen ? .isSelected : [])
         .accessibilityHint(question.takesOneChoice ? "Sends this answer" : "")
     }

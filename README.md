@@ -25,6 +25,8 @@ how long. The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
   field where a typed answer will do. One click answers a single choice; more
   choices or questions go together with the Answer button at the end. An answer
   only ever goes to the question you saw, and floe says so if that has changed.
+  A command says where it would run if the agent's own window does not. Options
+  marked "Only in its window" have to be picked there.
   An agent without Answer has to be answered in its window.
 - An opened agent in a git repository also shows its branch, the lines it added
   and removed since it left the default branch, committed or not, and its pull
