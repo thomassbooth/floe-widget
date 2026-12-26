@@ -51,6 +51,7 @@ private func question(_ json: String) throws -> Question { try #require(try agen
     #"{"id":"","kind":"choice","items":[{"text":"?","free_text":true}]}"#,
     #"{"kind":"choice","items":[{"text":"?","free_text":true}]}"#,
     #"{"id":"q","kind":"choice","items":[{"text":"?","options":[{"label":"A"},{}]}]}"#,
+    #"{"id":"q","kind":"permission","items":[{"text":"ls","options":[{"label":"A","in_window":true}]}]}"#,
     #""what?""#,
 ])
 func aQuestionItCannotReadLeavesTheAgentListed(json: String) throws {
@@ -67,6 +68,21 @@ func aQuestionItCannotReadLeavesTheAgentListed(json: String) throws {
     #expect(answer.isComplete)
     #expect(Floe.answerArguments(target: "my work:2", answer: answer)
         == ["agent", "answer", "--id", "q2", "--", "my work:2", "2", "1,3"])
+}
+
+@Test func anOptionForTheWindowOnlyIsNeverTheAnswer() throws {
+    let q = try question("""
+    {"id":"q","kind":"permission","items":[{"text":"ls","dir":"/work/shop",
+     "options":[{"label":"Always","in_window":true},{"label":"Yes"}]}]}
+    """)
+    #expect(q.items[0].dir == "/work/shop" && q.items[0].options.map(\.inWindow) == [true, false])
+    var answer = Answer(to: q)
+    answer.choose(0, of: 0)
+    #expect(answer.arguments == nil)
+    // The others keep the numbers that floe gives them.
+    answer.choose(1, of: 0)
+    answer.choose(0, of: 0)
+    #expect(answer.arguments == ["2"])
 }
 
 @Test func typingAndChoosingTakeEachOthersPlace() throws {

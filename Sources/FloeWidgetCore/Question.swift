@@ -7,35 +7,42 @@ public struct Question: Decodable, Hashable, Identifiable, Sendable {
     public struct Option: Decodable, Hashable, Sendable {
         public let label: String
         public let description: String
+        /// Whether it can only be picked in the agent's window, as floe cannot
+        /// tell exactly what it allows. floe refuses it as an answer.
+        public let inWindow: Bool
 
-        enum CodingKeys: String, CodingKey { case label, description }
+        enum CodingKeys: String, CodingKey { case label, description, inWindow = "in_window" }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             label = try c.decode(String.self, forKey: .label)
             description = try c.decodeIfPresent(String.self, forKey: .description) ?? ""
+            inWindow = try c.decodeIfPresent(Bool.self, forKey: .inWindow) ?? false
         }
     }
 
     public struct Item: Decodable, Hashable, Sendable {
         public let header: String
         public let text: String
+        /// Where a command would run, if the agent's own dialog does not say.
+        public let dir: String?
         /// Whether several options can be chosen.
         public let multi: Bool
         /// Whether a typed answer will do.
         public let freeText: Bool
         public let options: [Option]
 
-        enum CodingKeys: String, CodingKey { case header, text, multi, freeText = "free_text", options }
+        enum CodingKeys: String, CodingKey { case header, text, dir, multi, freeText = "free_text", options }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             header = try c.decodeIfPresent(String.self, forKey: .header) ?? ""
             text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+            dir = try c.decodeIfPresent(String.self, forKey: .dir)
             multi = try c.decodeIfPresent(Bool.self, forKey: .multi) ?? false
             freeText = try c.decodeIfPresent(Bool.self, forKey: .freeText) ?? false
             options = try c.decodeIfPresent([Option].self, forKey: .options) ?? []
-            guard freeText || !options.isEmpty else {
+            guard freeText || options.contains(where: { !$0.inWindow }) else {
                 throw DecodingError.dataCorruptedError(forKey: .options, in: c, debugDescription: "no way to answer")
             }
         }
@@ -108,6 +115,7 @@ public struct Answer: Equatable, Sendable {
 
     /// Chooses an option, or takes it back where several can be chosen.
     public mutating func choose(_ option: Int, of item: Int) {
+        guard !question.items[item].options[option].inWindow else { return }
         if !question.items[item].multi {
             parts[item].chosen = [option]
         } else if parts[item].chosen.remove(option) == nil {
