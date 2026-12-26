@@ -46,6 +46,8 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
     /// Where it works and that folder's git branch.
     public var dir: String?
     public var branch: String?
+    /// What it says it is doing.
+    public var description: String?
     public var subagents: [Subagent]?
     public var question: Question?
 
@@ -53,6 +55,12 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
     public var name: String { label.isEmpty ? kind : label }
     /// Its kind, unless the name says so.
     public var detail: String? { kind.isEmpty || name == kind ? nil : kind }
+    /// What it says it is doing, unless what it asks or why it failed matters
+    /// more, or its name says the same.
+    public var doing: String? {
+        guard status != .blocked, status != .failed, let description, !description.isEmpty, description != name else { return nil }
+        return description
+    }
     /// Whether what is typed into it could answer a question. floe refuses to
     /// prompt it then.
     public var mayBeAsking: Bool { status == .blocked || status == .quiet }

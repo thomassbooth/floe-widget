@@ -145,8 +145,10 @@ struct WidgetView: View {
     }
 
     private func help(_ agent: Agent) -> String {
-        let place = "Go to \(agent.target)"
-        return agent.status == .quiet ? place + "\nIt has gone quiet: done, or waiting for an answer" : place
+        // The row has room for only some of what it says it is doing.
+        ["Go to \(agent.target)",
+         agent.status == .quiet ? "It has gone quiet: done, or waiting for an answer" : nil,
+         agent.doing].compactMap { $0 }.joined(separator: "\n")
     }
 
     private func disclosure(_ agent: Agent) -> some View {
@@ -222,6 +224,13 @@ private struct AgentRow: View {
                 if !isOpen || agent.asked == nil, !agent.wants.isEmpty {
                     Text(agent.wants)
                         .font(.system(size: 11))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .padding(.top, 2)
+                } else if let doing = agent.doing {
+                    Text(doing)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.quiet)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .padding(.top, 2)

@@ -30,6 +30,17 @@ private func parse(_ agents: String...) throws -> [Agent] {
     #expect(Agent.byUrgency(agents).map(\.pane) == [5, 3, 7, 4, 6, 2, 1])
 }
 
+@Test func readsWhatAnAgentSaysItIsDoing() throws {
+    func doing(_ text: String) throws -> String? {
+        try parse(agent(1, "working").replacingOccurrences(of: "\"message\"", with: "\"description\":\"\(text)\",\"message\""))[0].doing
+    }
+    #expect(try doing("Fixing the redirect") == "Fixing the redirect")
+    #expect(try doing("") == nil)
+    // Its name already says so.
+    #expect(try doing("claude") == nil)
+    #expect(try parse(agent(1, "working"))[0].doing == nil)
+}
+
 @Test func anUnknownStatusDoesNotCostTheList() throws {
     #expect(try parse(agent(1, "working"), agent(2, "pondering")).map(\.status) == [.working, .quiet])
 }
