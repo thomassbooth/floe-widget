@@ -21,6 +21,18 @@ private func agent(_ status: Status, label: String = "fix login", minutes: Doubl
     #expect(agent(.done, message: "May I?").menuDetail(now: now) == "claude · done 4m")
 }
 
+@Test func menuDetailSaysWhatTheAgentIsDoingUnlessItNeedsYou() {
+    func detail(_ status: Status, message: String = "") -> String {
+        var agent = agent(status, message: message)
+        agent.description = "Fixing the redirect"
+        return agent.menuDetail(now: now)
+    }
+    #expect(detail(.working) == "claude · working 4m · Fixing the redirect")
+    #expect(detail(.idle) == "claude · idle 4m · Fixing the redirect")
+    #expect(detail(.blocked, message: "May I?") == "claude · blocked 4m · May I?")
+    #expect(detail(.failed) == "claude · failed 4m")
+}
+
 @Test func menuDetailLeavesOutAKindThatTheTitleSays() {
     #expect(agent(.working, label: "").menuTitle == "claude")
     #expect(agent(.working, label: "").menuDetail(now: now) == "working 4m")

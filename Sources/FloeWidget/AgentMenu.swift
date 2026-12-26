@@ -114,7 +114,7 @@ final class AgentMenu: NSObject {
         item.representedObject = agent
         item.isEnabled = true
         item.image = agent.status.menuImage(template: item.isHighlighted)
-        item.toolTip = agent.wants.isEmpty ? nil : agent.wants
+        item.toolTip = agent.wants.isEmpty ? agent.doing : agent.wants
         item.title = agent.menuTitle
         let detail = agent.menuDetail(now: Date())
         if #available(macOS 14.4, *) {

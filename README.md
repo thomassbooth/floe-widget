@@ -6,7 +6,8 @@ question, failed, done but not looked at yet, quiet, working or idle, and for
 how long. The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 
 - Agents that need you come first, with what they are asking or why they failed.
-- Each says which agent it is, such as claude or codex.
+- Each says which agent it is, such as claude or codex, and those that tell floe
+  what they are doing have it below their name.
 - A quiet agent's screen has stopped changing, and floe cannot tell whether it is
   done or waiting for an answer, so it has to be prompted in its window.
 - Agents in more than one project are grouped by it, the project with the most
