@@ -10,7 +10,8 @@ extension Status {
         case .quiet: return .yellow
         // Lighter than .blue, which sinks into a mid-toned wallpaper.
         case .working: return Color(red: 0.4, green: 0.75, blue: 1)
-        case .idle: return .quiet
+        // Its question is another agent's to answer.
+        case .asksLeader, .idle: return .quiet
         }
     }
 }
@@ -26,6 +27,8 @@ struct WidgetView: View {
     let resized: (CGSize) -> Void
 
     @State private var expanded: Agent.ID?
+    /// The jobs whose members someone chose to show or hide.
+    @State private var opened: [Entry.ID: Bool] = [:]
     @State private var starting = false
     // Kept here so that a half-written prompt survives closing its row.
     @State private var drafts: [Agent.ID: String] = [:]
@@ -67,7 +70,7 @@ struct WidgetView: View {
             Text("floe").fontWeight(.semibold)
             Spacer()
             ForEach(Status.counted, id: \.self) { status in
-                let n = store.agents.filter { $0.status == status }.count
+                let n = store.statuses.filter { $0 == status }.count
                 if n > 0 {
                     Text("\(status.mark) \(n)")
                         .foregroundStyle(status.color)
@@ -105,38 +108,22 @@ struct WidgetView: View {
         TimelineView(.periodic(from: .now, by: 15)) { timeline in
             let groups = groups
             VStack(spacing: 0) {
-                ForEach(groups.flatMap(\.agents)) { agent in
-                    if groups.count > 1, let group = groups.first(where: { $0.agents.first?.id == agent.id }) {
+                ForEach(groups) { group in
+                    if groups.count > 1 {
                         GroupHeading(title: group.title, path: group.project?.path, isFirst: group.id == groups.first?.id)
                     }
-                    HStack(alignment: .top, spacing: 0) {
-                        Button { open(agent) } label: {
-                            AgentRow(agent: agent, now: timeline.date, subagentLines: heldLines(of: agent), isOpen: expanded == agent.id)
-                        }
+                    ForEach(group.entries) { entry in
+                        if entry.hasHeading {
+                            Button { opened[entry.id] = !isOpen(entry) } label: {
+                                JobHeading(entry: entry, isOpen: isOpen(entry))
+                            }
                             .buttonStyle(RowStyle())
-                            .help(help(agent))
-                        disclosure(agent)
-                    }
-                    if expanded == agent.id, let floe = store.floe {
-                        VStack(alignment: .leading, spacing: 6) {
-                            if let question = agent.asked {
-                                AnswerView(agent: agent, question: question, floe: floe, refresh: store.refresh)
-                            }
-                            if let dir = agent.dir {
-                                CheckoutView(agent: agent, dir: dir, agents: store.agents, floe: floe)
-                            }
-                            // While it asks, its screen would only repeat the question.
-                            if agent.asked == nil {
-                                PeekView(agent: agent, floe: floe)
-                            }
-                            if agent.asked == nil || drafts[agent.id] != nil {
-                                PromptField(agent: agent, floe: floe, draft: draft(for: agent))
+                        }
+                        if isOpen(entry) {
+                            ForEach(entry.members) { member in
+                                rows(of: member, in: entry, now: timeline.date)
                             }
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.bottom, 8)
-                    } else if agent.asked != nil {
-                        AnswerButton(agent: agent) { expanded = agent.id }
                     }
                 }
             }
@@ -144,11 +131,58 @@ struct WidgetView: View {
         }
     }
 
-    private func help(_ agent: Agent) -> String {
+    /// A job without a heading always lists its members.
+    private func isOpen(_ entry: Entry) -> Bool {
+        !entry.hasHeading || opened[entry.id] ?? entry.opensByItself
+    }
+
+    @ViewBuilder
+    private func rows(of member: Member, in entry: Entry, now: Date) -> some View {
+        let agent = member.agent
+        // Below the name of its job, or the leader that stands for it.
+        let isUnder = entry.job != nil && (entry.hasHeading || !member.leads)
+        HStack(alignment: .top, spacing: 0) {
+            Button { open(agent) } label: {
+                AgentRow(member: member, now: now, subagentLines: heldLines(of: agent), isOpen: expanded == agent.id)
+            }
+                .buttonStyle(RowStyle())
+                .help(help(member))
+            disclosure(agent)
+        }
+        .modifier(UnderJob(isUnder: isUnder))
+        if expanded == agent.id, let floe = store.floe {
+            VStack(alignment: .leading, spacing: 6) {
+                if let question = agent.asked {
+                    AnswerView(agent: agent, question: question, floe: floe, refresh: store.refresh)
+                }
+                if let dir = agent.dir {
+                    CheckoutView(agent: agent, dir: dir, agents: store.agents, floe: floe)
+                }
+                // While it asks, its screen would only repeat the question.
+                if agent.asked == nil {
+                    PeekView(agent: agent, floe: floe)
+                }
+                if agent.asked == nil || drafts[agent.id] != nil {
+                    PromptField(agent: agent, floe: floe, draft: draft(for: agent))
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 8)
+        } else if agent.asked != nil {
+            AnswerButton(agent: agent) { expanded = agent.id }
+                .padding(.leading, isUnder ? UnderJob.indent : 0)
+        }
+    }
+
+    private func help(_ member: Member) -> String {
+        let agent = member.agent
         // The row has room for only some of what it says it is doing.
-        ["Go to \(agent.target)",
-         agent.status == .quiet ? "It has gone quiet: done, or waiting for an answer" : nil,
-         agent.doing].compactMap { $0 }.joined(separator: "\n")
+        return ["Go to \(agent.target)",
+                member.status == .quiet ? "It has gone quiet: done, or waiting for an answer" : nil,
+                member.status == .asksLeader ? "It asks the agent that leads it" : nil,
+                member.leads ? "It leads the job" : nil,
+                member.task.map { "Its task is \($0.name)" },
+                agent.doing].compactMap { $0 }.joined(separator: "\n")
     }
 
     private func disclosure(_ agent: Agent) -> some View {
@@ -199,31 +233,55 @@ extension Color {
     static let quiet = Color.primary.opacity(0.75)
 }
 
+/// Sets the rows of a job's agents in from the edge, along a line that
+/// holds them together.
+private struct UnderJob: ViewModifier {
+    static let indent: CGFloat = 10
+    let isUnder: Bool
+
+    func body(content: Content) -> some View {
+        if isUnder {
+            content
+                .padding(.leading, Self.indent)
+                .background(alignment: .leading) {
+                    Rectangle().fill(.primary.opacity(0.2)).frame(width: 1.5).padding(.leading, 3)
+                }
+        } else {
+            content
+        }
+    }
+}
+
 private struct AgentRow: View {
-    let agent: Agent
+    let member: Member
     let now: Date
     let subagentLines: Int?
     /// Whether its question, if it has one, is open below.
     let isOpen: Bool
 
+    private var agent: Agent { member.agent }
+
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             mark
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(agent.status.color)
+                // A task that is done has a green tick, though it wants nobody.
+                .foregroundStyle(member.isTicked ? Status.done.color : member.status.color)
                 .frame(width: 12)
             VStack(alignment: .leading, spacing: 1) {
                 // Where not all of it fits, the status goes, which the mark
                 // shows too. After that the name is cut off.
                 ViewThatFits(in: .horizontal) {
                     title(status)
-                    title(agent.since.map { age(since: $0, now: now) } ?? "")
+                    title(brief)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel([agent.name, agent.detail, status].compactMap { $0 }.joined(separator: ", "))
-                if !isOpen || agent.asked == nil, !agent.wants.isEmpty {
-                    Text(agent.wants)
+                .accessibilityLabel([agent.name, detail, status].compactMap { $0 }.joined(separator: ", "))
+                if !isOpen || agent.asked == nil, !member.wants.isEmpty {
+                    Text(member.wants)
                         .font(.system(size: 11))
+                        // What it asks its leader is not for you to answer.
+                        .foregroundStyle(member.status == .asksLeader ? Color.quiet : .primary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .padding(.top, 2)
@@ -248,9 +306,9 @@ private struct AgentRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(agent.name)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(agent.status == .idle ? Color.quiet : .primary)
-            if let kind = agent.detail {
-                Text(" · " + kind)
+                .foregroundStyle(member.status == .idle ? Color.quiet : .primary)
+            if let detail {
+                Text(" · " + detail)
                     .font(.system(size: 11))
                     .foregroundStyle(Color.quiet)
                     .layoutPriority(1)
@@ -259,25 +317,36 @@ private struct AgentRow: View {
             Text(status)
                 .font(.system(size: 11))
                 .monospacedDigit()
-                .foregroundStyle(agent.status.color)
+                .foregroundStyle(member.status.color)
                 .layoutPriority(1)
         }
     }
 
+    /// Its kind, and that it leads its job.
+    private var detail: String? {
+        let parts = [agent.detail, member.leads ? "leads" : nil].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     private var mark: Text {
         // The bullet is too faint beside the other marks.
-        agent.status == .working
-            ? Text("●").font(.system(size: 9)).baselineOffset(1.5)
-            : Text(agent.status.mark)
+        if member.status == .working { return Text("●").font(.system(size: 9)).baselineOffset(1.5) }
+        return Text(member.isTicked ? Status.done.mark : member.status.mark)
     }
 
     private var status: String {
-        guard let since = agent.since else { return agent.status.rawValue }
-        return "\(agent.status.rawValue) · \(age(since: since, now: now))"
+        guard let since = member.since else { return member.state }
+        return "\(member.state) · \(age(since: since, now: now))"
+    }
+
+    /// The status where not all of it fits: for how long, or else in a word.
+    private var brief: String {
+        if let since = member.since { return age(since: since, now: now) }
+        return member.task?.status == .waiting ? "waiting" : member.state
     }
 }
 
-private struct RowStyle: ButtonStyle {
+struct RowStyle: ButtonStyle {
     @State private var hovering = false
 
     func makeBody(configuration: Configuration) -> some View {

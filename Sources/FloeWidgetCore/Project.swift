@@ -25,30 +25,37 @@ public struct AgentGroup: Equatable, Identifiable, Sendable {
     /// Nil for agents whose directory floe does not say, or not yet.
     public let project: Project?
     public let title: String
-    public internal(set) var agents: [Agent]
+    /// Its agents, each by itself or with its job.
+    public internal(set) var entries: [Entry]
 
     public var id: String { project?.path ?? "" }
+    public var members: [Member] { entries.flatMap(\.members) }
+    public var agents: [Agent] { members.map(\.agent) }
 
-    /// Groups in the order of their most urgent agent, with agents in the
-    /// order of urgency too. Agents without a directory only stand apart when
-    /// there are projects to tell apart.
     static func groups(of agents: [Agent], project: (String) -> Project) -> [AgentGroup] {
+        groups(of: Entry.entries(of: agents), project: project)
+    }
+
+    /// Groups in the order of their most urgent entry, which the entries are
+    /// in already. Agents without a directory only stand apart when there are
+    /// projects to tell apart.
+    static func groups(of entries: [Entry], project: (String) -> Project) -> [AgentGroup] {
         var order: [Project?] = []
-        var members: [Project?: [Agent]] = [:]
-        for agent in Agent.byUrgency(agents) {
-            let key = agent.dir.flatMap { $0.hasPrefix("/") ? project($0) : nil }
+        var members: [Project?: [Entry]] = [:]
+        for entry in entries {
+            let key = entry.dir.flatMap { $0.hasPrefix("/") ? project($0) : nil }
             if members[key] == nil { order.append(key) }
-            members[key, default: []].append(agent)
+            members[key, default: []].append(entry)
         }
         let projects = order.compactMap { $0 }
         let titles = titles(of: projects)
         guard projects.count > 1 else {
-            guard !agents.isEmpty else { return [] }
+            guard !entries.isEmpty else { return [] }
             let title = projects.first.flatMap { titles[$0] } ?? ""
-            return [AgentGroup(project: projects.first, title: title, agents: Agent.byUrgency(agents))]
+            return [AgentGroup(project: projects.first, title: title, entries: entries)]
         }
         return order.map { project in
-            AgentGroup(project: project, title: project.flatMap { titles[$0] } ?? "Other", agents: members[project]!)
+            AgentGroup(project: project, title: project.flatMap { titles[$0] } ?? "Other", entries: members[project]!)
         }
     }
 
@@ -64,12 +71,17 @@ public struct AgentGroup: Equatable, Identifiable, Sendable {
         return titles
     }
 
-    /// The new groups, with those that were there before, and their agents,
-    /// still in their old order. Any others follow them.
+    /// The new groups, with those that were there before, their entries and
+    /// the members of those, still in their old order. Any others follow them.
     public static func keepingPlaces(of old: [AgentGroup], in new: [AgentGroup]) -> [AgentGroup] {
         var groups = inPlace(new, of: old)
-        let agents = old.flatMap(\.agents)
-        for i in groups.indices { groups[i].agents = inPlace(groups[i].agents, of: agents) }
+        let (entries, members) = (old.flatMap(\.entries), old.flatMap(\.members))
+        for i in groups.indices {
+            groups[i].entries = inPlace(groups[i].entries, of: entries)
+            for j in groups[i].entries.indices {
+                groups[i].entries[j].members = inPlace(groups[i].entries[j].members, of: members)
+            }
+        }
         return groups
     }
 
@@ -89,10 +101,13 @@ public final class ProjectFinder {
 
     public init() {}
 
-    public func groups(of agents: [Agent]) -> [AgentGroup] {
-        let dirs = Set(agents.compactMap(\.dir))
+    /// `proofs` has what floe says of finished jobs, by their ID.
+    public func groups(of agents: [Agent], jobs: [Job] = [], proofs: [Job.ID: String] = [:]) -> [AgentGroup] {
+        var entries = Entry.entries(of: agents, jobs: jobs)
+        for i in entries.indices { entries[i].proof = entries[i].job.flatMap { proofs[$0.id] } }
+        let dirs = Set(entries.compactMap(\.dir))
         known = known.filter { dirs.contains($0.key) }
-        return AgentGroup.groups(of: agents, project: project(of:))
+        return AgentGroup.groups(of: entries, project: project(of:))
     }
 
     func project(of dir: String) -> Project {

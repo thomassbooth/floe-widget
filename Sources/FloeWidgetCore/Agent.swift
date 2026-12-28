@@ -3,11 +3,12 @@ import Foundation
 public enum Status: String, Decodable, CaseIterable, Sendable {
     // In the order the widget lists them: what needs you comes first.
     // A quiet agent's screen has stopped changing, and floe cannot tell whether
-    // it is done or waiting for an answer.
-    case blocked, failed, done, quiet, working, idle
+    // it is done or waiting for an answer. One that asks its leader waits for
+    // another agent, not for you.
+    case blocked, failed, done, quiet, asksLeader = "asks leader", working, idle
 
     /// The ones worth counting.
-    public static let counted = allCases.filter { $0 != .idle }
+    public static let counted = allCases.filter { $0 != .idle && $0 != .asksLeader }
 
     /// A status that only a newer floe knows must not cost the whole list. All
     /// that can be said of it is what quiet says: go and look.
@@ -24,6 +25,7 @@ public enum Status: String, Decodable, CaseIterable, Sendable {
         case .failed: return "✗"
         case .done: return "✓"
         case .quiet: return "~"
+        case .asksLeader: return "?"
         case .working: return "•"
         case .idle: return "–"
         }
@@ -63,21 +65,10 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
     }
     /// Whether what is typed into it could answer a question. floe refuses to
     /// prompt it then.
-    public var mayBeAsking: Bool { status == .blocked || status == .quiet }
+    public var mayBeAsking: Bool { status == .blocked || status == .quiet || status == .asksLeader }
 
     public static func parse(_ json: Data) throws -> [Agent] {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let text = try decoder.singleValueContainer().decode(String.self)
-            // Go prints as many fractional digits as it needs, including
-            // none, which no single Foundation format accepts.
-            let whole = text.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
-            guard let date = ISO8601DateFormatter().date(from: whole) else {
-                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "bad time \(text)"))
-            }
-            return date
-        }
-        return try decoder.decode([Agent].self, from: json)
+        try floeDecoder().decode([Agent].self, from: json)
     }
 
     /// Most urgent first, and the longest waiting first among equals.
@@ -89,13 +80,33 @@ public struct Agent: Decodable, Equatable, Identifiable, Sendable {
         }
     }
 
-    /// Such as "? 1  ✓ 2  • 3", in the order of the list, without idle agents; "" if all are idle.
-    public static func summary(_ agents: [Agent]) -> String {
-        Status.counted.compactMap { status in
-            let n = agents.filter { $0.status == status }.count
+}
+
+extension Status {
+    /// Such as "? 1  ✓ 2  • 3", in the order of the list, without those that
+    /// are not worth counting; "" if none is.
+    public static func summary(_ statuses: [Status]) -> String {
+        counted.compactMap { status in
+            let n = statuses.filter { $0 == status }.count
             return n > 0 ? "\(status.mark) \(n)" : nil
         }.joined(separator: "  ")
     }
+}
+
+/// Reads what floe prints with --json.
+func floeDecoder() -> JSONDecoder {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .custom { decoder in
+        let text = try decoder.singleValueContainer().decode(String.self)
+        // Go prints as many fractional digits as it needs, including
+        // none, which no single Foundation format accepts.
+        let whole = text.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+        guard let date = ISO8601DateFormatter().date(from: whole) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "bad time \(text)"))
+        }
+        return date
+    }
+    return decoder
 }
 
 /// How long ago, roughly: now, 4m, 2h or 3d.

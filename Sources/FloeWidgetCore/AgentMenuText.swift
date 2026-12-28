@@ -5,15 +5,25 @@ import Foundation
 extension Agent {
     public var menuTitle: String { shortened(name, to: 40) }
 
+    public func menuDetail(now: Date) -> String { Member(self).menuDetail(now: now) }
+}
+
+extension Member {
     /// Such as "claude · blocked 4m · Claude needs your permission", or what it
     /// says it is doing in place of that.
     public func menuDetail(now: Date) -> String {
-        var state = status.rawValue
-        if let since { state += " " + age(since: since, now: now) }
-        let more = status == .blocked || status == .failed ? message : doing ?? ""
-        if !more.isEmpty { state += " · " + shortened(more, to: 48) }
-        return (detail.map { shortened($0, to: 20) + " · " } ?? "") + state
+        var text = state
+        if let since { text += " " + age(since: since, now: now) }
+        let needsYou = status == .blocked || status == .failed
+        let more = needsYou ? (task == nil ? agent.message : wants) : agent.doing ?? ""
+        if !more.isEmpty { text += " · " + shortened(more, to: 48) }
+        return (agent.detail.map { shortened($0, to: 20) + " · " } ?? "") + text
     }
+}
+
+extension Entry {
+    /// The heading of a job in the menu, such as "csv-export · 1 of 3".
+    public var menuHeading: String { shortened(job?.name ?? "", to: 30) + " · " + progress }
 }
 
 /// The text on one line, cut off with "…" if it is longer than the limit.

@@ -45,9 +45,9 @@ final class AgentMenu: NSObject {
     /// has a template image, which AppKit draws in the color of its text.
     func highlight(_ item: NSMenuItem?) {
         for row in rows {
-            guard let agent = row.representedObject as? Agent else { continue }
+            guard let member = row.representedObject as? Member else { continue }
             let template = row === item
-            if row.image?.isTemplate != template { row.image = agent.status.menuImage(template: template) }
+            if row.image?.isTemplate != template { row.image = member.menuImage(template: template) }
         }
     }
 
@@ -59,7 +59,9 @@ final class AgentMenu: NSObject {
             rows = [note("No agents running")]
         } else {
             rows = store.groups.flatMap { group in
-                (store.groups.count > 1 ? [heading(group)] : []) + group.agents.map(row)
+                (store.groups.count > 1 ? [heading(group)] : []) + group.entries.flatMap { entry in
+                    (entry.hasHeading ? [heading(entry)] : []) + entry.members.map(row)
+                }
             }
             lastGroup = store.groups.last?.id
         }
@@ -67,13 +69,13 @@ final class AgentMenu: NSObject {
     }
 
     private func updateInPlace() {
-        var shown = Set<Agent.ID>()
-        let agents = store.agents
+        var shown = Set<Member.ID>()
+        let members = store.groups.flatMap(\.members)
         for row in rows {
-            guard let old = row.representedObject as? Agent else { continue }
+            guard let old = row.representedObject as? Member else { continue }
             shown.insert(old.id)
-            if let agent = agents.first(where: { $0.id == old.id }) {
-                fill(row, with: agent)
+            if let member = members.first(where: { $0.id == old.id }) {
+                fill(row, with: member)
             } else {
                 row.isEnabled = false
             }
@@ -81,7 +83,7 @@ final class AgentMenu: NSObject {
         // New ones go below the rest, under their project's heading again if
         // the last row is of another project.
         for group in store.groups {
-            let new = group.agents.filter { !shown.contains($0.id) }
+            let new = group.members.filter { !shown.contains($0.id) }
             if new.isEmpty { continue }
             for added in (group.id == lastGroup ? [] : [heading(group)]) + new.map(row) {
                 menu.insertItem(added, at: rows.count)
@@ -95,6 +97,14 @@ final class AgentMenu: NSObject {
         .sectionHeader(title: shortened(group.title, to: 40))
     }
 
+    /// A job's name and how far it is, above its agents.
+    private func heading(_ entry: Entry) -> NSMenuItem {
+        let item = NSMenuItem(title: entry.menuHeading, action: nil, keyEquivalent: "")
+        item.toolTip = entry.proof
+        item.isEnabled = false
+        return item
+    }
+
     private func note(_ text: String) -> NSMenuItem {
         let item = NSMenuItem(title: shortened(text, to: 60), action: nil, keyEquivalent: "")
         item.toolTip = item.title == text ? nil : text
@@ -102,21 +112,22 @@ final class AgentMenu: NSObject {
         return item
     }
 
-    private func row(_ agent: Agent) -> NSMenuItem {
+    private func row(_ member: Member) -> NSMenuItem {
         let item = NSMenuItem(title: "", action: #selector(choose), keyEquivalent: "")
         item.target = self
-        fill(item, with: agent)
+        fill(item, with: member)
         return item
     }
 
-    private func fill(_ item: NSMenuItem, with agent: Agent) {
+    private func fill(_ item: NSMenuItem, with member: Member) {
+        let agent = member.agent
         // The row carries its agent, so choosing it acts on what it shows.
-        item.representedObject = agent
+        item.representedObject = member
         item.isEnabled = true
-        item.image = agent.status.menuImage(template: item.isHighlighted)
-        item.toolTip = agent.wants.isEmpty ? agent.doing : agent.wants
+        item.image = member.menuImage(template: item.isHighlighted)
+        item.toolTip = member.wants.isEmpty ? agent.doing : member.wants
         item.title = agent.menuTitle
-        let detail = agent.menuDetail(now: Date())
+        let detail = member.menuDetail(now: Date())
         if #available(macOS 14.4, *) {
             item.subtitle = detail
         } else {
@@ -128,7 +139,14 @@ final class AgentMenu: NSObject {
     }
 
     @objc private func choose(_ item: NSMenuItem) {
-        if let agent = item.representedObject as? Agent { open(agent) }
+        if let member = item.representedObject as? Member { open(member.agent) }
+    }
+}
+
+private extension Member {
+    /// One that rests with its task done has the tick of a done agent.
+    func menuImage(template: Bool) -> NSImage {
+        (isTicked ? Status.done : status).menuImage(template: template)
     }
 }
 
@@ -141,7 +159,8 @@ private extension Status {
         case .done: return .systemGreen
         case .quiet: return .systemYellow
         case .working: return .systemBlue
-        case .idle: return .secondaryLabelColor
+        // Its question is another agent's to answer.
+        case .asksLeader, .idle: return .secondaryLabelColor
         }
     }
 

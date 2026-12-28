@@ -29,6 +29,24 @@ public struct Floe: Sendable {
         try Agent.parse(run(["agent", "list", "--json"]))
     }
 
+    /// The jobs, or none from a floe that is too old to list them.
+    public func jobs() -> [Job] {
+        (try? Job.parse(run(["job", "list", "--json"]))) ?? []
+    }
+
+    /// How much of a finished job floe saw for itself, such as "3 of 8
+    /// shown, 5 on someone's word": what the first line of its proof says.
+    public func proof(of job: Job) -> String? {
+        guard let data = try? run(["job", "proof", job.name]) else { return nil }
+        return Floe.proofSummary(String(decoding: data, as: UTF8.self), of: job.name)
+    }
+
+    static func proofSummary(_ proof: String, of name: String) -> String? {
+        guard let line = proof.split(whereSeparator: \.isNewline).first else { return nil }
+        let heading = "Proof of \"\(name)\": "
+        return line.hasPrefix(heading) ? String(line.dropFirst(heading.count)) : nil
+    }
+
     static let tooOld = FloeError(message: """
         This floe is too old to show an agent's window. Update floe, then run "floe kill-server" when \
         nothing in its windows needs to keep running.
