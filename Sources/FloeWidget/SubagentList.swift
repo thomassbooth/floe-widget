@@ -83,7 +83,7 @@ private struct SubagentLine: View {
     private var titleColor: Color {
         switch subagent.state {
         case .blocked: return Status.blocked.color
-        case .idle: return .quiet
+        case .idle, .asksLeader: return .quiet
         case .failed, .quiet, .working, .done: return .primary
         }
     }
@@ -93,7 +93,7 @@ private struct SubagentLine: View {
         case .working: return Text("●").font(.system(size: 7)).baselineOffset(1)
         // Ticked off quietly, as it wants nobody.
         case .idle: return Text(Status.done.mark).font(.system(size: 10, weight: .semibold))
-        case .blocked, .failed, .quiet, .done: return Text(subagent.status.mark).font(.system(size: 11, weight: .bold))
+        case .blocked, .failed, .quiet, .asksLeader, .done: return Text(subagent.status.mark).font(.system(size: 11, weight: .bold))
         }
     }
 

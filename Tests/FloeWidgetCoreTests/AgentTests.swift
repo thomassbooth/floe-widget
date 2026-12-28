@@ -51,8 +51,8 @@ private func parse(_ agents: String...) throws -> [Agent] {
 }
 
 @Test func summaryLeavesOutIdleAgents() throws {
-    #expect(Agent.summary(try parse(agent(1, "working"), agent(2, "blocked"), agent(3, "idle"))) == "? 1  • 1")
-    #expect(Agent.summary(try parse(agent(1, "idle"))) == "")
+    #expect(Status.summary(try parse(agent(1, "working"), agent(2, "blocked"), agent(3, "idle")).map(\.status)) == "? 1  • 1")
+    #expect(Status.summary(try parse(agent(1, "idle"), agent(2, "asks leader")).map(\.status)) == "")
 }
 
 @Test func agesAreRough() {

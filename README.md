@@ -15,6 +15,18 @@ how long. The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
   a floe that says where its agents run.
 - An agent's subagents are listed below it, with a blocked one standing out. Of
   more than four, those at work and the latest to finish show.
+- The agents of a job stand below its name, which says how many of its tasks are
+  done: the leader first, then the others in the order of their tasks. Each says
+  how far its task is where that says more than its own status: waiting for
+  other tasks, being checked or reviewed, or stuck, with why. Click the name to
+  hide or show them. An agent that gave others tasks by itself has them below it.
+- In a job only what is yours counts. A done task is for its leader to read, so
+  it has a green tick but is not counted, and an agent that asks its leader
+  waits for that agent. A task that is stuck or stopped counts as failed, and
+  so does a job whose check did not pass.
+- A finished job is one line, with how much of it floe saw for itself, such as
+  "3 of 8 shown, 5 on someone's word". It stays for as long as one of its
+  windows is open.
 - Rows keep their places while you move the pointer over them, so that you click
   what you meant to.
 - Click one to go to its window. If no terminal is showing its session, the
@@ -47,7 +59,7 @@ how long. The menu bar shows the same as counts, such as `? 1  ✓ 2  • 3`.
 It needs macOS 14, floe 0.10.0 or newer, and Swift (Xcode or its Command Line
 Tools) to build. With an older floe it cannot group agents, list their
 subagents, show their branches or answer their questions. Failed and quiet
-agents need floe 0.13.0.
+agents need floe 0.13.0, and jobs floe 0.26.0.
 
 ```sh
 make install   # build it, replace the old one in ~/Applications and open it

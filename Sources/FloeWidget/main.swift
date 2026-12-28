@@ -38,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         makePanel()
         makeMenu()
         watching = store.$groups.receive(on: DispatchQueue.main).sink { [weak self] in
-            self?.showSummary($0.flatMap(\.agents))
+            self?.showSummary(AgentStore.statuses(of: $0))
         }
     }
 
@@ -140,8 +140,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuDidClose(_: NSMenu) { agentMenu.didClose() }
     func menu(_: NSMenu, willHighlight item: NSMenuItem?) { agentMenu.highlight(item) }
 
-    private func showSummary(_ agents: [Agent]) {
-        let summary = Agent.summary(agents)
+    private func showSummary(_ statuses: [Status]) {
+        let summary = Status.summary(statuses)
         item.button?.title = summary.isEmpty ? "" : " " + summary
     }
 
