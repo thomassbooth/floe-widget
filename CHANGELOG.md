@@ -3,6 +3,13 @@
 What changed in each release of floe widget. This file is generated from the
 GitHub release notes; do not edit it by hand.
 
+## [v0.5.0](https://github.com/thomassbooth/floe-widget/releases/tag/v0.5.0) - 2026-12-28
+
+<!-- Release notes generated using configuration in .github/release.yml at v0.5.0 -->
+
+### Changes
+* Show the jobs that agents work on by @thomassbooth in https://github.com/thomassbooth/floe-widget/pull/16
+
 ## [v0.4.0](https://github.com/thomassbooth/floe-widget/releases/tag/v0.4.0) - 2026-12-26
 
 <!-- Release notes generated using configuration in .github/release.yml at v0.4.0 -->
